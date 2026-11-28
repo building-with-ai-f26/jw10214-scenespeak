@@ -204,6 +204,7 @@
   .bubble.me { align-self: flex-end; background: #dbe7f6; border-radius: 16px 16px 4px 16px; font-family: "Courier Prime", "Courier New", monospace; }
   .bubble.works { background: var(--good-bg); color: var(--good); }
   .bubble.tip { background: var(--tip-bg); color: var(--tip); }
+  .bubble.idea { background: var(--card); border: 1px solid #c8d1dc; white-space: pre-line; }
   .bubble.note { align-self: center; color: var(--muted); text-align: center; font-size: 14px; }
   .bubble.success { align-self: center; color: var(--good); font-weight: 700; font-size: 14px; }
   .reply { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 14px; border-top: 1px solid var(--line-light); }
@@ -637,7 +638,7 @@
       if (chat.error) bubble("note", chat.error);
       var over = chat.completed || chat.tries >= MAX_TRIES;
       if (chat.completed) bubble("success", "Completed in reply " + chat.tries + " of " + MAX_TRIES);
-      else if (over) bubble("note", "That was reply " + MAX_TRIES + " of " + MAX_TRIES + ". Read the better version, say it out loud, and move on. You can do it!");
+      else if (over) bubble("note", "That was reply " + MAX_TRIES + " of " + MAX_TRIES + ". Read the feedback, say the better version out loud, and move on. You can do it!");
       turnLabel.textContent = chat.completed ? "Completed" : "Reply " + Math.min(chat.tries + 1, MAX_TRIES) + " of " + MAX_TRIES;
       turnLabel.className = chat.completed ? "turn-label good" : "turn-label";
       var locked = over || !item.practice;
@@ -669,8 +670,9 @@
         chat.waiting = false;
         chat.tries++;
         var ok = fb.ok === true;
-        chat.log.push({ kind: ok ? "works" : "tip", text: fb.feedback });
-        if (fb.better) chat.log.push({ kind: ok ? "works" : "tip", text: "A better version: " + fb.better });
+        if (fb.good) chat.log.push({ kind: "works", text: "\u2705 Good: " + fb.good });
+        if (fb.fix) chat.log.push({ kind: "tip", text: "\u274c Fix: " + fb.fix });
+        if (fb.better) chat.log.push({ kind: "idea", text: "\ud83d\udca1 Could be better: \u201c" + fb.better + "\u201d" + (fb.tip ? "\n" + fb.tip : "") });
         track("feedback_checked", { ok: ok, attempt: chat.tries, source: deck.source });
         if (ok) { chat.completed = true; markProgress(deck, "done", item, position); }
         chat.paint();
@@ -964,7 +966,7 @@
     body.appendChild(el("h2", null, "What you'll do"));
     var todo = el("ol", "todo");
     [["Learn", "The meaning, the sentence it came from, and a short scene to listen to."],
-     ["Speak", "Flip the card and reply to an AI coworker."]].forEach(function (step, i) {
+     ["Speak", "Use it in a real work situation: reply to an AI coworker."]].forEach(function (step, i) {
       var li = el("li");
       li.appendChild(el("span", "num", String(i + 1)));
       var words = el("span");

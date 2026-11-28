@@ -5,7 +5,7 @@
 ## 1. Project Overview
 - **What this repo builds:** SceneSpeak turns pasted real-life text (readings, slides, transcripts) into key English phrases, each with a short scene, AI practice feedback on the learner's reply, and a swipe-to-review flow.
 - **Primary user & core workflow:** [See the living PRD in `docs/index.html`]
-- **Tech stack:** Plain HTML/JS frontend (`app/index.html`), plain Node server (`server.js`, no packages), OpenRouter (`google/gemini-2.5-flash-lite`), PostHog analytics, browser `localStorage` (phrasebook and known list).
+- **Tech stack:** Plain HTML/JS frontend (`app/index.html`), plain Node server (`server.js`, no packages), OpenRouter (`google/gemini-2.5-flash-lite` for phrases, `google/gemini-3.8-flash` for Speak feedback), PostHog analytics, browser `localStorage` (phrasebook and known list).
 
 ## 2. Commands
 - **Install dependencies:** Node 18+ (no packages to install). Then `cp .env.example .env` and add your `OPENROUTER_API_KEY`.
