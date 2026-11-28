@@ -64,6 +64,9 @@ function loadEnv() {
 }
 loadEnv();
 
+// The library file is not in Git. On Render it is a Secret File, so its path can be set with LIBRARY_PATH.
+const LIBRARY_PATH = path.resolve(__dirname, process.env.LIBRARY_PATH || path.join("app", "library.json"));
+
 const PROMPT = `You help English learners prepare for professional and academic settings.
 From the user's text, pick 5 to 8 key phrases (idioms, collocations, or fixed expressions) that are useful at work or in school. Skip basic words and plain vocabulary.
 Return ONLY JSON in this exact shape:
@@ -328,9 +331,9 @@ const server = http.createServer((req, res) => {
       res.end(html);
     });
   }
-  // Library cards (gitignored, built by scripts/build-library.js). Missing file: the app shows an empty feed.
+  // Library cards (built by scripts/build-library.js). Missing file: the app shows an empty feed.
   if (req.method === "GET" && url === "/library.json") {
-    return fs.readFile(path.join(__dirname, "app", "library.json"), (err, json) => {
+    return fs.readFile(LIBRARY_PATH, (err, json) => {
       if (err) return send(res, 404, { error: "No library cards yet." });
       res.writeHead(200, Object.assign({ "Content-Type": "application/json; charset=utf-8" }, SECURITY_HEADERS));
       res.end(json);
@@ -344,4 +347,7 @@ const server = http.createServer((req, res) => {
 server.headersTimeout = 15 * 1000;
 server.requestTimeout = 30 * 1000;
 
-server.listen(PORT, () => console.log("SceneSpeak running at http://localhost:" + PORT));
+server.listen(PORT, () => {
+  console.log("SceneSpeak running at http://localhost:" + PORT);
+  if (!fs.existsSync(LIBRARY_PATH)) console.warn("No library file at " + LIBRARY_PATH + ": the feed will be empty.");
+});

@@ -34,14 +34,17 @@ SceneSpeak deploys to Render as a Web Service (plain Node, no packages, no datab
    - `OPENROUTER_API_KEY` = your key (use a key with a spending cap)
    - `TRUST_PROXY` = `1` (so the rate limit sees each visitor's real IP)
    - `NODE_VERSION` = `20` (any 18+ works)
+   - `LIBRARY_PATH` = `/etc/secrets/library.json`
    - Do not set `PORT`: Render provides it and `server.js` reads it.
+   - Secret File (same Environment page): file name `library.json`, contents of your local `app/library.json` (`pbcopy < app/library.json` copies it). It stays out of Git because it holds podcast excerpts. Upload it again whenever you rebuild the library. Render's combined limit for secret files is 1 MB.
 5. Create the service and wait for "Live".
 
 **After every deploy (smoke test)**
-1. Open the Render URL, paste a short text, and confirm phrase cards appear.
-2. Press Check on one practice reply and confirm feedback appears.
-3. Run `node tests/rate-limit-check.js https://YOUR-APP.onrender.com`. Expect 400s, then 429s from request #21. Afterwards your IP is blocked for about 10 minutes.
-4. Check the Render logs for errors.
+1. Open the Render URL and confirm the feed shows the library cards.
+2. On Your text, paste a short text and confirm phrase cards appear.
+3. Send one Speak reply and confirm feedback appears.
+4. Run `node tests/rate-limit-check.js https://YOUR-APP.onrender.com`. Expect 400s, then 429s from request #21. Afterwards your IP is blocked for about 10 minutes.
+5. Check the Render logs for errors, including a "No library file" warning.
 
 **Rollback:** Render dashboard → your service → Events (or Deploys) → pick the last good deploy → Rollback. Then re-run the smoke test. If a secret was ever exposed, rotate the key in OpenRouter first, then update `OPENROUTER_API_KEY` on Render.
 
