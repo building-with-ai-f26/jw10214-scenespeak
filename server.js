@@ -25,9 +25,13 @@ const RATE_MESSAGE = "You're going a little fast. Please wait a few minutes and 
 const hits = new Map(); // "route|ip" -> { count, resetAt }
 
 // Behind a proxy (Render) the socket address is the proxy, not the learner.
-// With TRUST_PROXY=1 we use the LAST X-Forwarded-For entry, which the proxy adds itself and a client cannot forge.
+// With TRUST_PROXY=1 we use CF-Connecting-IP, which Cloudflare (in front of Render) sets to the visitor's address.
+// The last X-Forwarded-For entry is only a fallback: on Render it can be a proxy address that changes between requests.
+// Only set TRUST_PROXY=1 behind such a proxy, otherwise a client could send these headers itself.
 function clientIp(req) {
   if (process.env.TRUST_PROXY === "1") {
+    const cf = String(req.headers["cf-connecting-ip"] || "").trim();
+    if (cf) return cf;
     const parts = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
     if (parts.length) return parts[parts.length - 1];
   }
