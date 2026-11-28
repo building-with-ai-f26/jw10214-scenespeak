@@ -86,7 +86,28 @@ Local checks started at commit `554e2d7`, before deployment; live results are fu
 
 **Rate limit leak.** `TRUST_PROXY` was `1`. Likely cause, not confirmed: the server keyed visitors on the last `X-Forwarded-For` entry, which behind Cloudflare and Render can be a proxy address that changes. **Fix:** use `CF-Connecting-IP`, falling back to the old method. Reproduced locally with changing proxy addresses (60 of 60 allowed before, 20 of 60 after). The Build 3 per-visitor check above relied on the old method.
 
+**Retest after the fix** (commit `8f46ade`, live, empty requests only):
+
+| Check | Result |
+|---|---|
+| 60 requests on new IPv4 connections | 20 answered 400, then 40 answered 429 |
+| While blocked, forged `CF-Connecting-IP` | 403 (the request was rejected; probably by Cloudflare) |
+| While blocked, forged `X-Forwarded-For` or `True-Client-IP` | 429, still blocked |
+
+The limit was retested from one network and on the phrase route only; both routes use the same limiter. The limit was then compared with a phone (next table).
+
+**Phone test on the live site** (2026-11-28, Chrome on iOS, from PostHog events and one session replay):
+
+| Check | Result |
+|---|---|
+| Core flow | Cards viewed and opened, phrases swiped and flipped, two Speak replies completed, phrases bookmarked |
+| Per-visitor limit | A phone phrase search succeeded at 23:09:58 UTC while the laptop was rate limited (retest ended 23:04:57; laptop still 429 at 23:12:42). The phone was on 5G (screenshot) |
+| Phrase search | The first attempt (23:09:46) showed "The AI answer had an unexpected format" and the second worked. Not a security failure; the cause of the bad answer is not yet known |
+| Session replay (sampled) | Typed replies, AI feedback, phrase cards and phrasebook masked; paragraph pages (public podcast text) visible |
+
 ### Still to check
 - [x] OpenRouter spending limit (confirmed by the account owner).
-- [ ] After the fix is deployed: live limit on new connections, with and without a forged `CF-Connecting-IP`.
-- [ ] Phone test and a live session replay.
+- [x] After the fix is deployed: live limit on new connections, with and without a forged `CF-Connecting-IP`.
+- [x] A phone is not blocked while the laptop is.
+- [x] Phone test and a live session replay (sound not confirmed).
+- [ ] Find out why the first AI answer was unreadable (check the Render logs).
