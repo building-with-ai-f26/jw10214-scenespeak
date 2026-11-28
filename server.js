@@ -6,6 +6,7 @@ const path = require("path");
 const PORT = process.env.PORT || 3000;
 const MODEL = "google/gemini-2.5-flash-lite";
 const MAX_WORDS = 3000;
+const MAX_TEXT_CHARS = 25000; // text without spaces counts as one word, so characters are limited too
 const MAX_TOKENS = 3000; // phrase search; 1500 cut off an answer on the sample text
 // Speak feedback uses a stronger model (chosen Nov 28 after comparing three). Its answers need a higher cap.
 const FEEDBACK_DEFAULT_MODEL = "google/gemini-3.8-flash";
@@ -19,7 +20,7 @@ const PRICE_OUT = 0.40 / 1e6;
 
 // Per-IP rate limit (in memory, resets on restart). Each endpoint has its own counter.
 const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMITS = { "/api/phrases": 20, "/api/feedback": 40 };
+const RATE_LIMITS = { "/api/phrases": 20, "/api/feedback": 20 };
 const RATE_MESSAGE = "You're going a little fast. Please wait a few minutes and try again.";
 const hits = new Map(); // "route|ip" -> { count, resetAt }
 
@@ -196,6 +197,9 @@ async function handlePhrases(req, res) {
   const words = text.split(/\s+/).length;
   if (words > MAX_WORDS) {
     return send(res, 400, { error: `Your text is ${words.toLocaleString()} words. Please paste ${MAX_WORDS.toLocaleString()} words or fewer so we can keep this free and fast.` });
+  }
+  if (text.length > MAX_TEXT_CHARS) {
+    return send(res, 400, { error: `Your text is too long. Please paste ${MAX_TEXT_CHARS.toLocaleString("en-US")} characters or fewer.` });
   }
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return send(res, 500, { error: "The server is missing its API key. Add OPENROUTER_API_KEY to .env and restart." });
