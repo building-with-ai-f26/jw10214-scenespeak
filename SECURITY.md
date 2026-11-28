@@ -47,7 +47,7 @@
 
 ## Re-audit of the new version (`new-ui`, 2026-11-28, local only)
 
-Checked at commit `554e2d7`, **not yet deployed**. The sections above describe the Build 3 version on Render. Attacks ran against a separate local server with a fake key and a fake AI, so they cost nothing.
+Local checks started at commit `554e2d7`, before deployment; live results are further down. The sections above describe the Build 3 version. Attacks ran against a separate local server with a fake key and a fake AI, so they cost nothing.
 
 | Check | How | Result |
 |---|---|---|
@@ -75,6 +75,18 @@ Checked at commit `554e2d7`, **not yet deployed**. The sections above describe t
 - When an AI answer is unreadable, its first 300 characters are logged; for phrase search that can include pasted text.
 - No Content-Security-Policy header. The page loads PostHog and Google Fonts from outside.
 
+### Live checks after deploy (2026-11-28, commit `2622be2`)
+| Check | Result |
+|---|---|
+| Version and library | Live page identical to `main`; library identical to the local file (20 cards, 74 phrases) |
+| Key search on the live page and `/library.json` | Nothing found, including the real key value |
+| Private files, security headers, 25,001-character text | 404 (400 for `/../.env`); headers present; rejected with 400 |
+| Rate limit script | First run passed (429 from request 21) |
+| 60 further requests on new connections | **Failed: 25 were let through** although all should have been blocked |
+
+**Rate limit leak.** `TRUST_PROXY` was `1`. Likely cause, not confirmed: the server keyed visitors on the last `X-Forwarded-For` entry, which behind Cloudflare and Render can be a proxy address that changes. **Fix:** use `CF-Connecting-IP`, falling back to the old method. Reproduced locally with changing proxy addresses (60 of 60 allowed before, 20 of 60 after). The Build 3 per-visitor check above relied on the old method.
+
 ### Still to check
-- [ ] OpenRouter spending cap (account owner).
-- [ ] After deploy: key search on the live page, live rate-limit check, phone test, session replay.
+- [x] OpenRouter spending limit (confirmed by the account owner).
+- [ ] After the fix is deployed: live limit on new connections, with and without a forged `CF-Connecting-IP`.
+- [ ] Phone test and a live session replay.
