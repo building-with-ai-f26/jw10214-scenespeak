@@ -22,7 +22,8 @@ Claude Code: read this file and AGENTS.md before working on the content pipeline
 - **Source:** Lenny's free starter pack, cloned to `~/Desktop/lenny-data` (outside this repo). License: personal, non-commercial use only. Never commit raw transcripts or extracted output (`content-test/` is gitignored). Credit every card.
 - **0–8 phrases per paragraph.** Never pad. Pass rule: see above.
 - **No minimum word count for a card; maximum 200 words.** One guest answer = one card. Split long answers into roughly equal parts at sentence ends. Don't send paragraphs under 60 words to the AI (mark them "too_short").
-- **No title needed.** The card shows the guest name and the episode description from the file's header.
+- **Each card has its own short title** (3-6 words, our own words). This replaces "No title needed": every card from one episode showed the same description. Titles are set in `CARD_TEXT` in `scripts/build-library.js`; the episode description is only a fallback.
+- **The feed cover line is 2-3 lines** (about 90 characters at most) and holds at least one phrase. `CARD_TEXT` picks the phrase; a long sentence is cut around it, with "…".
 - **Timestamps:** store, don't show. They are each paragraph's ID. Link to `post_url`, or `youtube_url` when present.
 
 ## What a good phrase is

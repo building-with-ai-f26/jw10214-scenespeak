@@ -865,11 +865,33 @@
     });
   }
 
-  // The card's key line: the sentence holding the most phrases (the first one on a tie).
+  // The card's cover line, short enough for 2-3 lines: the sentence of the card's "cover" phrase
+  // (or else the shortest sentence with a phrase). A long sentence is cut down around the phrase.
+  var COVER_MAX = 90;
   function keyLine(card) {
-    var counts = {};
-    card.phrases.forEach(function (p) { counts[p.sentence] = (counts[p.sentence] || 0) + 1; });
-    return card.phrases.reduce(function (best, p) { return counts[p.sentence] > counts[best] ? p.sentence : best; }, card.phrases[0].sentence);
+    var pick = card.phrases.find(function (p) { return p.phrase === card.cover; }) ||
+      card.phrases.slice().sort(function (a, b) { return a.sentence.length - b.sentence.length; })[0];
+    // The phrase may appear in several sentences: prefer the fullest one that still fits.
+    var fits = (card.text.match(/[^.?!]+[.?!]+/g) || []).map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length <= COVER_MAX && s.toLowerCase().indexOf(pick.phrase.toLowerCase()) !== -1; })
+      .sort(function (a, b) { return b.length - a.length; });
+    return fits[0] || shorten(pick.sentence, pick.phrase);
+  }
+
+  // Keep the comma-separated part holding the phrase; if that is still too long, keep the words around it.
+  function shorten(sentence, phrase) {
+    if (sentence.length <= COVER_MAX) return sentence;
+    var wanted = phrase.toLowerCase();
+    var has = function (s) { return s.toLowerCase().indexOf(wanted) !== -1; };
+    var part = sentence.split(/[,;:](?=\s)/).filter(has)[0] || sentence;
+    var words = part.trim().replace(/[.,;:?!]+$/, "").split(/\s+/);
+    var tooLong = function () { return words.join(" ").length > COVER_MAX; };
+    while (tooLong() && has(words.slice(0, -1).join(" "))) words.pop();
+    while (tooLong() && has(words.slice(1).join(" "))) words.shift();
+    var line = words.join(" ");
+    var at = sentence.indexOf(line);
+    var cutEnd = at + line.length < sentence.replace(/[.?!]+$/, "").length;
+    return (at > 0 ? "\u2026" : "") + line + (cutEnd ? "\u2026" : (/[.?!]$/.exec(sentence) || [""])[0]);
   }
 
   function phraseList(card) { return card.phrases.map(function (p) { return p.phrase; }); }
@@ -891,7 +913,7 @@
       article.appendChild(top);
 
       var bottom = el("div", "feed-bottom");
-      bottom.appendChild(el("h2", "feed-title", card.description));
+      bottom.appendChild(el("h2", "feed-title", card.title || card.description));
       bottom.appendChild(el("div", "meta", countLine(card)));
       var mine = progress[card.id];
       var learned = stepDone(mine, "flipped", card.phrases);

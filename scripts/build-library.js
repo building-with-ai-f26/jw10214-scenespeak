@@ -17,6 +17,17 @@ const OUT_FILE = path.join(ROOT, "app", "library.json");
 const MODEL = "google/gemini-3.8-flash";
 const MAX_TOKENS = 3000;
 
+// Feed card text, by paragraph ID: a short title and the phrase whose sentence goes on the cover.
+// Edit these here (not in library.json, which a rebuild overwrites). Only our own words: this file is public.
+const CARD_TEXT = {
+  "00:02:33": { title: "Smaller, flexible product teams", cover: "for the longest time" },
+  "00:09:40-2": { title: "When job roles start to blur", cover: "way back when" },
+  "00:14:17": { title: "Three traits to hire for", cover: "fire in your belly" },
+  "00:32:35-2": { title: "Building a strong leadership team", cover: "trust and rapport" },
+  "00:34:38": { title: "What the algorithm really knows", cover: "common misconceptions" },
+  "01:03:27": { title: "Screen time rules for kids", cover: "opinionated about" },
+};
+
 const PROMPT = `You write practice material for English learners who work in tech companies.
 You get a paragraph from a podcast and a list of phrases taken from it.
 Return ONLY JSON in this exact shape, with one item per phrase, in the same order:
@@ -182,7 +193,7 @@ async function main() {
       library.push({
         id: card.id, guest: e.guest, episodeTitle: e.title, description: e.description,
         post_url: e.post_url, ...(e.youtube_url ? { youtube_url: e.youtube_url } : {}),
-        text: card.text, phrases,
+        ...CARD_TEXT[card.id], text: card.text, phrases,
       });
     }
   }
