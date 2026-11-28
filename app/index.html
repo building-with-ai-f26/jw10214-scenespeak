@@ -660,7 +660,8 @@
       if (!item.practice || chat.waiting || chat.completed || chat.tries >= MAX_TRIES) return;
       if (!reply) { chat.error = "Type a reply first, then press Send."; chat.paint(); return; }
       var deck = player.deck;
-      var position = player.session.pos + 1;
+      var session = player.session;
+      var position = session.pos + 1;
       chat.waiting = true;
       chat.error = "";
       chat.log.push({ kind: "me", text: reply });
@@ -674,7 +675,7 @@
         if (fb.fix) chat.log.push({ kind: "tip", text: "\u274c Fix: " + fb.fix });
         if (fb.better) chat.log.push({ kind: "idea", text: "\ud83d\udca1 Could be better: \u201c" + fb.better + "\u201d" + (fb.tip ? "\n" + fb.tip : "") });
         track("feedback_checked", { ok: ok, attempt: chat.tries, source: deck.source });
-        if (ok) { chat.completed = true; markProgress(deck, "done", item, position); }
+        if (ok) { chat.completed = true; completePhrase(deck, session, item, position, chat.tries); }
         chat.paint();
       }).catch(function (err) {
         // A failed call does not count as a reply: put the text back so it can be sent again.
@@ -698,7 +699,23 @@
     all = addProgress(all, deck.id, kind, item.phrase);
     saveProgress(all);
     if (!wasComplete && stepDone(all[deck.id], "done", deck.items)) {
-      track("paragraph_completed", { position: deck.position, total: library.length, phrase_count: deck.items.length });
+      track("paragraph_completed", { position: deck.position, total: library.length, phrase_count: deck.items.length, source: deck.source });
+    }
+  }
+
+  // A phrase was used correctly in Speak. Library progress is stored, so "first_time" survives a reload.
+  function completePhrase(deck, session, item, position, attempt) {
+    var done = deck.source === "library" ? (loadProgress()[deck.id] || {}).done || [] : [];
+    var firstTime = done.indexOf(normPhrase(item.phrase)) === -1;
+    var count = deck.items.filter(function (x) {
+      var key = normPhrase(x.phrase);
+      return done.indexOf(key) > -1 || key === normPhrase(item.phrase) || (session.chats[key] || {}).completed;
+    }).length;
+    track("phrase_completed", { position: position, total: deck.items.length, attempt: attempt, completed_count: count, first_time: firstTime, source: deck.source });
+    markProgress(deck, "done", item, position);
+    // Library paragraphs are reported by markProgress. Pasted text has no stored progress, so check it here.
+    if (deck.source === "text" && count === deck.items.length) {
+      track("paragraph_completed", { phrase_count: count, source: "text" });
     }
   }
 
@@ -724,13 +741,14 @@
     if (side === "speak") markProgress(player.deck, "flipped", item, player.session.pos + 1);
   }
 
-  function goTo(index, enterFrom) {
+  // method: "swipe", "button", "dot" or "key", so real swipes can be counted on their own.
+  function goTo(index, method) {
     if (!player || index < 0 || index >= player.deck.items.length || index === player.session.pos) return;
     var direction = index > player.session.pos ? "left" : "right"; // the way the card moves
     player.session.pos = index;
     player.session.side = "learn";
-    track("card_swiped", { direction: direction, position: index + 1, total: player.deck.items.length, source: player.deck.source });
-    renderPlayer(enterFrom || (direction === "left" ? "right" : "left"));
+    track("card_swiped", { direction: direction, method: method, position: index + 1, total: player.deck.items.length, source: player.deck.source });
+    renderPlayer(direction === "left" ? "right" : "left");
   }
 
   function renderPlayer(enterFrom) {
@@ -753,9 +771,10 @@
     deck.items.forEach(function (x, i) {
       var dot = el("button", i === session.pos ? "dot now" : "dot");
       dot.type = "button";
-      dot.setAttribute("aria-label", "Phrase " + (i + 1) + ": " + x.phrase);
+      // No phrase text here: session replay masks text, but it records attributes such as this label.
+      dot.setAttribute("aria-label", "Phrase " + (i + 1) + " of " + total);
       if (i === session.pos) dot.setAttribute("aria-current", "true");
-      dot.addEventListener("click", function () { goTo(i); });
+      dot.addEventListener("click", function () { goTo(i, "dot"); });
       dots.appendChild(dot);
     });
     middle.appendChild(dots);
@@ -776,7 +795,7 @@
     if (session.pos < total - 1) {
       var next = el("button", "hint-next", "Swipe for next ›");
       next.type = "button";
-      next.addEventListener("click", function () { goTo(session.pos + 1); });
+      next.addEventListener("click", function () { goTo(session.pos + 1, "button"); });
       foot.appendChild(next);
     } else {
       var done = el("a", "hint-next", "Done");
@@ -830,7 +849,7 @@
       if (e.type !== "pointerup") { stage.classList.add("snap"); stage.style.transform = ""; return; }
       if (wasDragging) {
         var target = player.session.pos + (dx < 0 ? 1 : -1);
-        if (Math.abs(dx) > SWIPE_PX && target >= 0 && target < player.deck.items.length) goTo(target);
+        if (Math.abs(dx) > SWIPE_PX && target >= 0 && target < player.deck.items.length) goTo(target, "swipe");
         else { stage.classList.add("snap"); stage.style.transform = ""; } // not far enough, or no more cards
       } else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && player.session.side === "learn" && !String(window.getSelection())) {
         setSide("speak");
@@ -844,8 +863,8 @@
   document.addEventListener("keydown", function (e) {
     if (!player || currentView !== "cards" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (e.target && (e.target.isContentEditable || /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName))) return;
-    if (e.key === "ArrowLeft") { e.preventDefault(); goTo(player.session.pos - 1); }
-    else if (e.key === "ArrowRight") { e.preventDefault(); goTo(player.session.pos + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); goTo(player.session.pos - 1, "key"); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); goTo(player.session.pos + 1, "key"); }
   });
 
   // ---- library: feed and paragraph page ----
@@ -898,9 +917,26 @@
 
   function phraseList(card) { return card.phrases.map(function (p) { return p.phrase; }); }
 
+  // card_viewed: a feed cover at least half visible for 1 second, counted once per card per page load.
+  var viewedCards = {};
+  var coverTimers = new Map();
+  var coverWatcher = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var cover = entry.target;
+      clearTimeout(coverTimers.get(cover));
+      if (entry.intersectionRatio < 0.5 || viewedCards[cover.dataset.id]) return;
+      coverTimers.set(cover, setTimeout(function () {
+        if (currentView !== "feed" || document.hidden || !cover.isConnected) return;
+        viewedCards[cover.dataset.id] = true;
+        track("card_viewed", { position: Number(cover.dataset.position), total: library.length });
+      }, 1000));
+    });
+  }, { threshold: [0, 0.5] }) : null;
+
   function renderFeed() {
     var feed = document.getElementById("feed");
     var status = document.getElementById("feed-status");
+    if (coverWatcher) coverWatcher.disconnect();
     feed.textContent = "";
     var progress = loadProgress();
     status.className = library.length ? "status hidden" : "status";
@@ -913,6 +949,9 @@
       appendHighlighted(line, keyLine(card), phraseList(card));
       top.appendChild(line);
       article.appendChild(top);
+      top.dataset.id = card.id;
+      top.dataset.position = i + 1;
+      if (coverWatcher) coverWatcher.observe(top);
 
       var bottom = el("div", "feed-bottom");
       bottom.appendChild(el("h2", "feed-title", card.title || card.description));
