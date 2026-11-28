@@ -6,7 +6,7 @@ const path = require("path");
 const PORT = process.env.PORT || 3000;
 const MODEL = "google/gemini-2.5-flash-lite";
 const MAX_WORDS = 3000;
-const MAX_TOKENS = 1500;
+const MAX_TOKENS = 3000; // phrase search; 1500 cut off an answer on the sample text
 // Speak feedback uses a stronger model (chosen Nov 28 after comparing three). Its answers need a higher cap.
 const FEEDBACK_DEFAULT_MODEL = "google/gemini-3.8-flash";
 const FEEDBACK_MAX_TOKENS = 1500;

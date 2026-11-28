@@ -62,7 +62,7 @@ Known weak spots of the chosen model: it sometimes praises a wrong answer, and i
 5. When to resume the other four episodes (paused).
 
 ## Known issues
-- **Fix before going live:** "Your text" failed once on the sample text because the AI answer was cut off at the 1500-token cap (`MAX_TOKENS` in `server.js`). Raising the cap needs approval.
+- "Your text" failed once on the sample text (answer cut off at 1500 tokens). `MAX_TOKENS` in `server.js` is now 3000; checked with one real search. Longer texts are not tested.
 - Nothing is verified on a real phone (Safari flip animation, on-screen keyboard) or for sound.
 - Weak phrases whose practice question can be answered without them: "so to speak", "that was not the case", "For better or for worse", "that's about it", "common misconceptions".
 - Near-duplicate phrases: "make informed decisions" (on two cards), "a tailwind" / "a tailwind for us", "a nose for" / "have a nose for".
