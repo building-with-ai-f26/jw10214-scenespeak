@@ -230,7 +230,7 @@
     <header>
       <span class="eyebrow">NYU Stern · Building with AI · Fall 2026</span>
       <h1>SceneSpeak</h1>
-      <p class="tagline">SceneSpeak helps non-native English speakers learn professional English from the best: paste what you read or heard today (a lecture, podcast, or panel), see each key phrase explained in simple English with a real-life scene, then practice using it yourself.</p>
+      <p class="tagline">SceneSpeak helps non-native English speakers learn professional English from the best: start from a library of real podcast lines, or paste what you read or heard today, see each key phrase in a short work scene, then use it in a conversation and get feedback.</p>
       <div class="cta-row">
         <a class="btn" href="https://scenespeak-svse.onrender.com" target="_blank" rel="noopener">Try the live app →</a>
         <a class="btn" href="#live-demo" onclick="window.posthog && posthog.capture('clicked_try_product')">See the Product →</a>
@@ -243,12 +243,26 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 3: live on Render with real AI (phrase detection + practice feedback), swipe review, PostHog, and a per-IP rate limit.<br />
+        <strong>Current Status:</strong> Build 4: live on Render with a content library (20 cards, 74 phrases from one Lenny's Podcast episode), your own pasted text, Learn and Speak flip cards with three-part AI feedback, a phrasebook, PostHog funnels and session replay, and a per-IP rate limit.<br />
         <strong>Live app:</strong> <a href="https://scenespeak-svse.onrender.com" target="_blank" rel="noopener">scenespeak-svse.onrender.com</a> (free tier: the first visit after a pause can take about a minute to wake up).<br />
-        <strong>Demo (Build 2 video, recorded on the local app):</strong> Flow: paste text → key phrases (one card at a time) → scene + listen &amp; repeat → "your turn" reply → AI feedback → swipe to save or mark as known.
+        <strong>Demo:</strong> library feed → paragraph → Learn card → Speak reply → feedback → phrasebook → Your text.
       </p>
       <p>
-        <video src="build2-demo.mp4" poster="build2-demo-poster.jpg" autoplay muted loop playsinline controls style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px;" aria-label="SceneSpeak Build 2 demo: paste a coffee-chat text, get key phrase cards, practice a reply with AI feedback, swipe to save or hide, and see the phrasebook">
+        <video src="build4-demo.mp4" poster="build4-demo-poster.jpg" muted loop playsinline controls preload="metadata" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px;" aria-label="Screen recording of SceneSpeak: browsing the card feed, opening a paragraph, learning a phrase, replying in Speak and reading the feedback, the phrasebook, and finding phrases in pasted text"></video><br />
+        <span class="meta">Screen recording of the app (101 seconds, no sound). Short excerpts are from Lenny's Podcast.</span>
+      </p>
+      <p>
+        <img src="build4-posthog-events.jpg" alt="PostHog query results counting events from the live app, most of them from a phone" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px;" /><br />
+        <span class="meta">PostHog: events from the live app over three hours, mostly my own phone test (not user data).</span>
+      </p>
+      <p>
+        <img src="build4-posthog-funnel.jpg" alt="PostHog library funnel: card_viewed, card_opened, phrase_flipped, phrase_completed, paragraph_completed" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px;" /><br />
+        <span class="meta">The new library funnel, from my own testing. Nobody has produced the last step (finishing a whole card) in it yet.</span>
+      </p>
+      <details>
+        <summary>Earlier evidence from Build 2 (demo video and PostHog activity)</summary>
+      <p>
+        <video src="build2-demo.mp4" poster="build2-demo-poster.jpg" autoplay muted loop playsinline controls style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px;" preload="none" aria-label="SceneSpeak Build 2 demo: paste a coffee-chat text, get key phrase cards, practice a reply with AI feedback, swipe to save or hide, and see the phrasebook">
           <img src="build2-app.png" alt="SceneSpeak Build 2 app screenshot" style="max-width: 100%; height: auto;" />
         </video>
       </p>
@@ -256,6 +270,7 @@
         <img src="build2-posthog.png" alt="PostHog Activity page showing card_swiped, feedback_checked, and click events from the local app" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px;" /><br />
         <span class="meta">Build 2 evidence: the app demo (top) and PostHog's live Activity feed (above) showing custom events like card_swiped and feedback_checked arriving from the local app.</span>
       </p>
+      </details>
     </section>
 
     <!-- LIVING PRD (Updated every week!) -->
@@ -266,11 +281,12 @@
       <h3>1. Target User & The Job to Be Done</h3>
       <p><strong>Who is this for?</strong> Non-native English speakers who already handle everyday conversation, but now study or work in professional or academic settings. They want to sound polished and credible, so people judge their ideas, not their English. We start with first-year international graduate students (I am user #1).</p>
       <p><strong>The painful "Before" workflow:</strong> They come across useful phrases every day in readings, slides, lectures or podcasts. They copy them into a translator one by one, get a word-for-word meaning with no context, and forget them a day later. Nobody checks whether they can actually use them. Even when they know what they want to say, it comes out simple or awkward, so they sound less capable than they are.</p>
-      <p><strong>The "After" workflow with this product:</strong> In one sitting: paste today's text or transcript, get 5–10 useful phrases, each with a simple English explanation and a short real-life scenario dialogue (class discussion, coffee chat, team meeting), write your own sentence and get feedback, then save the phrases to your phrasebook.</p>
+      <p><strong>The "After" workflow with this product:</strong> In one sitting: pick a card from the content library or paste today's text, learn each phrase with a simple explanation and a short work scene, reply to an AI coworker and get feedback, then bookmark phrases to your phrasebook.</p>
 
       <h3>2. Scope & Explicit Non-Goals</h3>
       <ul>
-        <li><strong>In Scope (Core Workflow):</strong> Paste text or a transcript from your daily life (a reading, lecture, podcast, or panel) → key phrases explained in simple English with a scenario dialogue → practice sentence with feedback → saved phrasebook.</li>
+        <li><strong>In Scope (Core Workflow):</strong> Choose a library card, or paste text from your daily life → key phrases explained in simple English with a scenario dialogue → reply in a new scene and get feedback → saved phrasebook.</li>
+        <li><strong>In Scope (added in Build 4): content library.</strong> Ready-made cards from real podcast paragraphs, so a learner can start without having a text to paste. I approve every card and phrase.</li>
         <li><strong>Out of Scope #1:</strong> Voice and pronunciation scoring.</li>
         <li><strong>Out of Scope #2:</strong> Community or social features.</li>
         <li><strong>Out of Scope #3:</strong> Recording or transcribing audio inside the app (v1 takes pasted text or transcripts).</li>
@@ -281,7 +297,7 @@
         <div class="flow-group input">
           <div class="flow-label">Input</div>
           <ol>
-            <li><strong>Paste content</strong><span>Reading, lecture, podcast</span></li>
+            <li><strong>Pick or paste</strong><span>Library card or own text</span></li>
           </ol>
         </div>
         <div class="flow-group learn">
@@ -294,9 +310,9 @@
         <div class="flow-group output">
           <div class="flow-label">Output</div>
           <ol start="4">
-            <li><strong>Shadow</strong><span>Listen and repeat aloud</span></li>
-            <li><strong>Your turn</strong><span>Role-play in a new scene</span></li>
-            <li><strong>Feedback &amp; review</strong><span>Used it correctly? If not, retry</span></li>
+            <li><strong>Listen</strong><span>Hear the scene</span></li>
+            <li><strong>Speak</strong><span>Reply to an AI coworker</span></li>
+            <li><strong>Feedback</strong><span>Good, fix, better; up to 3 replies</span></li>
           </ol>
         </div>
       </div>
@@ -309,24 +325,24 @@
       <h3>3. How It Works Under the Hood & Riskiest Assumption (Week 2+)</h3>
       <p><strong>Riskiest Assumption:</strong> AI-picked phrases and scenario dialogues may feel generic rather than useful and natural to real learners. Success looks like: 3 classmates each use it on real class text and correctly use at least 3 new phrases in their own sentences, and say they would use it again next week.</p>
       <p><strong>How Build 2 tests it:</strong> I paste 3 real texts from my own classes (a reading, a lecture transcript, a podcast) and check whether at least 5 phrases per text are ones I would actually use.</p>
-      <p><strong>Simple Architecture:</strong> Build 3: browser page (app/index.html) → small Node server (server.js, hosted on Render's free tier; it keeps the API key in Render's environment variables and rate-limits each IP) → OpenRouter AI model → up to 8 key phrases returned as JSON → shown one card at a time. Practice: the learner's reply goes to POST /api/feedback → the same AI model → short feedback. Analytics: PostHog records pageviews, clicks, and 6 custom events, with session replays that mask all user text. The phrasebook and the known list are stored in the browser's localStorage (no database).</p>
+      <p><strong>Simple Architecture:</strong> Build 4: browser page (app/index.html) → small Node server (server.js on Render's free tier; it keeps the API key in an environment variable and rate-limits each visitor). <em>Library:</em> built ahead of time by scripts (Gemini 3.8 Flash writes meanings, scenes and questions for the phrases I approved) and uploaded to Render as a Secret File, so podcast excerpts stay out of Git. <em>Your text:</em> POST /api/phrases → Gemini 2.5 Flash Lite → up to 8 phrases in a fixed JSON structure. <em>Speak:</em> POST /api/feedback → Gemini 3.8 Flash → what is good, what to fix, what could be better. Analytics: PostHog pageviews, clicks, 10 custom events and masked session replay. Phrasebook and progress live in the browser's localStorage (no database).</p>
 
       <h3>4. Unit Economics & Analytics Snapshot (Updated Weekly)</h3>
       <div class="grid-2">
         <div class="stat-box">
           <div class="stat-label">Cumulative Build Spend</div>
-          <div class="stat-value">≈ $0.01</div>
-          <div class="stat-detail">About 35 AI calls, ~33K tokens, measured on OpenRouter. The API key has a $2 hard cap. Hosting: $0 (Render free tier).</div>
+          <div class="stat-value">≈ $0.55</div>
+          <div class="stat-detail">Mostly Build 4 model comparisons and library generation; partly estimated, not counting my own use of the app. The API key has a $2 hard cap. Hosting: $0 (Render free tier).</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Cost Per Run</div>
-          <div class="stat-value">≈ $0.0004</div>
-          <div class="stat-detail">Find phrases: 397 input / 914 output tokens. Practice check ≈ $0.00005 (about 260 input / 70 output tokens). Measured with the current prompt.</div>
+          <div class="stat-value">≈ $0.003</div>
+          <div class="stat-detail">One Speak feedback reply (about $0.002–0.004, Gemini 3.8 Flash). A phrase search is about $0.0006 (Gemini 2.5 Flash Lite). Library cards cost nothing to view.</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">User Evidence (Analytics, updated Build 3)</div>
-          <div class="stat-value">6 custom events</div>
-          <div class="stat-detail">PostHog live: pageviews, clicks, paste_submitted, phrases_generated, feedback_checked, card_swiped, review_finished, phrase_saved (new in Build 3). Session replays mask all user text.</div>
+          <div class="stat-label">User Evidence (Analytics, updated Build 4)</div>
+          <div class="stat-value">10 custom events</div>
+          <div class="stat-detail">paste_submitted, phrases_generated, card_viewed, card_opened, phrase_flipped, card_swiped, feedback_checked, phrase_completed, paragraph_completed, phrase_saved. Two new funnels (library, your text). So far only my own testing.</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Sponsor Call (Week 6)</div>
@@ -337,11 +353,11 @@
       <h4>Cost Guardrails</h4>
       <ul>
         <li>$2 credit limit on the API key</li>
-        <li>A cheap model</li>
-        <li>Pasted text capped at ~3,000 words</li>
+        <li>A cheap model for phrase search; a stronger one only for Speak feedback</li>
+        <li>Pasted text capped at 3,000 words and 25,000 characters</li>
         <li>Capped output length</li>
         <li>No automatic retries</li>
-        <li>Per-IP rate limit: 20 phrase requests and 40 feedback checks per 10 minutes (429 beyond that)</li>
+        <li>Per-visitor rate limit: 20 phrase requests and 20 feedback checks per 10 minutes (429 beyond that)</li>
         <li>Token count and cost logged for every call</li>
       </ul>
 
@@ -354,11 +370,20 @@
         <li><strong>Known issues:</strong> occasional 502 on the first AI call → add a retry or a clearer error in Build 4; the free tier sleeps when idle (first request can take about a minute); <code>HEAD /</code> returns 404 → fix in Build 4 (matters for uptime monitors)</li>
       </ul>
 
+      <h4>PRD v4 (Build 4)</h4>
+      <ul>
+        <li><strong>Main change: added a content library.</strong> The app now opens on a feed of ready-made cards (20 cards, 74 phrases from one Lenny's Podcast episode, 3–7 phrases per card, each credited). Pasting your own text is still there as a tab.</li>
+        <li><strong>Why:</strong> a first-time visitor can start learning without finding a text first, and I can check the quality of what they see.</li>
+        <li><strong>Practice:</strong> each phrase is a flip card (Learn, then Speak). A phrase is completed when it is used correctly within 3 replies. Swiping moves between phrases; bookmarking saves.</li>
+        <li><strong>Funnel (library):</strong> <code>card_viewed</code> → <code>card_opened</code> → <code>phrase_flipped</code> → <code>phrase_completed</code> → <code>paragraph_completed</code></li>
+        <li><strong>Known limits:</strong> one episode and one guest; Speak is one reply at a time, text only; personal, non-commercial use of the Lenny's Podcast starter pack. Security details: <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.</li>
+      </ul>
+
       <h4>Roadmap</h4>
       <ul>
         <li><strong>Build 2 (shipped):</strong> AI phrase detection, AI practice feedback, card-by-card swipe review, PostHog analytics.</li>
         <li><strong>Build 3 (shipped):</strong> Live on Render (free tier), per-IP rate limit and security audit, PostHog funnel and <code>phrase_saved</code> event.</li>
-        <li><strong>Build 4:</strong> Send the known list so the AI skips phrases you already know, an Undo button after swiping, a retry or clearer error for the 502, making <code>HEAD /</code> return 200 instead of 404, PDF and blog-link input, plus evals.</li>
+        <li><strong>Build 4:</strong> Content library, new mobile UI and Speak feedback (shipped); evals (in progress).</li>
         <li><strong>Build 5:</strong> Cloud launch and scene practice.</li>
         <li><strong>Later:</strong> Voice conversation (highest cost).</li>
       </ul>
@@ -404,12 +429,14 @@
       </div>
 
       <div class="log-entry">
-        <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
+        <h3>Build 4 · Test &amp; Improve (Due Nov 30)</h3>
         <ul>
-          <li><strong>Chosen track:</strong> [A: 10-case domain eval and one outside target-user review; OR B: 3–5 outside users and replay findings]</li>
-          <li><strong>Results and improvements:</strong> [Before/after evidence; for Track B, fixes to the top three friction points]</li>
-          <li><strong>PRD v4 changes:</strong> [What the evidence changed]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>What shipped:</strong> A content library with a new mobile UI, three-part Speak feedback, new analytics events and funnels, deployed to the live app.</li>
+          <li><strong>PRD v4 change:</strong> Added the content library (see PRD v4 above).</li>
+          <li><strong>Testing so far (before → after):</strong> Phrase search on the same sample text, 10 runs each: 8 of 10 succeeded → 10 of 10, after requiring a fixed JSON structure (the model had been closing a phrase too early). Live rate limit: 25 of 60 extra requests got through → none, after identifying visitors by Cloudflare's address header. Speak feedback with the new prompt, 6 cases, one run each, keyword checks only: 1 of 6 passed on the old model → 6 of 6 on the new model.</li>
+          <li><strong>Eval scorecard and outside review:</strong> to be added.</li>
+          <li><strong>Things learned:</strong> A rate-limit test that passes can still hide a leak; testing with new connections exposed it. Session replay masking hides text but records attributes, so a phrase was removed from a hidden button label.</li>
+          <li><strong>Cost &amp; time this week:</strong> about $0.55 in AI calls (partly estimated) · about 3 hours</li>
         </ul>
       </div>
 
