@@ -44,3 +44,37 @@
 - **No dependency risk today** (no packages). Re-check if packages are ever added.
 - **No automated security tests.** The checks above were run by hand; only the rate-limit script is saved (`tests/rate-limit-check.js`).
 - **`HEAD /` returns 404** (the server only answers `GET`). Harmless for visitors, but uptime monitors that use `HEAD` would report the site as down. Planned fix in Build 4.
+
+## Re-audit of the new version (`new-ui`, 2026-11-28, local only)
+
+Checked at commit `554e2d7`, **not yet deployed**. The sections above describe the Build 3 version on Render. Attacks ran against a separate local server with a fake key and a fake AI, so they cost nothing.
+
+| Check | How | Result |
+|---|---|---|
+| Secrets in tracked files and history | Pattern search (Build 3 list plus other common key formats) over tracked files and `git log --all -p` | Only the `.env.example` placeholder and this file's own description of the search |
+| Real key value | Compared the value in `.env` with history and all non-ignored files, without printing it | Not found |
+| Ignored files | `git check-ignore`, history file list | `.env`, `app/library.json` and `content-test/` are ignored and were never committed |
+| Transcript text in Git | Searched tracked text files for any 8-word run from the Mosseri paragraphs | None found (images and video not searched) |
+| Private files over HTTP | `.env`, `server.js`, `.git`, `content-test`, docs, path-traversal variants | All 404 |
+| New `GET /library.json` route | Query string and path tricks, other methods | Serves only that file, with the hardening headers and no CORS header; other methods 404 |
+| Bad input | Both API routes: broken JSON, `null`, arrays, wrong types, `text/plain`, 300 KB, over-long fields | 400, 413 or 415; no crash |
+| New settings | Sent `model` and `max_tokens` from the client | Ignored; only server env vars set them |
+| Rate limit | `tests/rate-limit-check.js`, spoofed `X-Forwarded-For`, 42 feedback calls | Blocked from request 21 (phrases) and 41 (feedback, before the fix below) |
+| Page injection | Searched `app/index.html` for `innerHTML`, `eval` and similar | None; the only outside link from data must start with `https://` |
+| Session replay | Sampled one local recording | Replies, feedback, cards, pasted text and phrasebook masked (see session notes) |
+| Dependencies | No package files; only Node built-ins | Nothing to audit |
+
+### Found, and fixed
+1. **The word limit could be bypassed.** 190,000 characters without spaces counted as one word and reached the (fake) AI. **Fixed:** `/api/phrases` also rejects text over 25,000 characters with a 400. Rechecked: 25,001 characters are rejected and never reach the AI; 25,000 are accepted.
+2. **Speak feedback costs much more per call.** At the 1500-token cap the worst case is about $0.006 per call. **Reduced:** the feedback limit went from 40 to 20 calls per IP per 10 minutes (rechecked: blocked from call 21). One IP could still spend about $0.11 per 10 minutes and use up a $2 cap in about 3 hours. The cost figures are estimates. The route also still accepts any phrase and line, so it can be called for text unrelated to the app.
+
+### Other remaining risks
+- `/library.json` is public by design: anyone with the URL can read all card excerpts. Whether the starter pack license allows this is not confirmed.
+- The server listens on all network interfaces, so while it runs locally, others on the same network can use it.
+- Calls to OpenRouter have no timeout of their own.
+- When an AI answer is unreadable, its first 300 characters are logged; for phrase search that can include pasted text.
+- No Content-Security-Policy header. The page loads PostHog and Google Fonts from outside.
+
+### Still to check
+- [ ] OpenRouter spending cap (account owner).
+- [ ] After deploy: key search on the live page, live rate-limit check, phone test, session replay.

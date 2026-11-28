@@ -5,14 +5,14 @@
 ## 1. Project Overview
 - **What this repo builds:** SceneSpeak turns pasted real-life text (readings, slides, transcripts) into key English phrases, each with a short scene, AI practice feedback on the learner's reply, and a swipe-to-review flow.
 - **Primary user & core workflow:** [See the living PRD in `docs/index.html`]
-- **Tech stack:** Plain HTML/JS frontend (`app/index.html`), plain Node server (`server.js`, no packages), OpenRouter (`google/gemini-2.5-flash-lite`), PostHog analytics, browser `localStorage` (phrasebook and known list).
+- **Tech stack:** Plain HTML/JS frontend (`app/index.html`), plain Node server (`server.js`, no packages), OpenRouter (`google/gemini-2.5-flash-lite` for phrases, `google/gemini-3.8-flash` for Speak feedback), PostHog analytics, browser `localStorage` (phrasebook and known list).
 
 ## 2. Commands
 - **Install dependencies:** Node 18+ (no packages to install). Then `cp .env.example .env` and add your `OPENROUTER_API_KEY`.
 - **Run locally:** `node server.js` then open http://localhost:3000
 - **Run deterministic tests:** None yet (manual check in the browser)
 - **Rate-limit check (free, never calls the AI):** with the server running, `node tests/rate-limit-check.js` (or pass a URL, e.g. your Render URL). Expect 400s, then 429s from request #21.
-- **Run model evals:** None yet (planned for Build 4)
+- **Run model evals:** with the server running, `node tests/feedback-check.js` (real, paid AI calls: ask first; `--dry-run` is free, `--runs=3` repeats each case). Broader evals are planned for Build 4.
 
 ## 3. Non-Negotiable Engineering Rules
 1. **Plan before coding:** Before touching multiple files, propose a brief plan and wait for approval.
@@ -34,14 +34,17 @@ SceneSpeak deploys to Render as a Web Service (plain Node, no packages, no datab
    - `OPENROUTER_API_KEY` = your key (use a key with a spending cap)
    - `TRUST_PROXY` = `1` (so the rate limit sees each visitor's real IP)
    - `NODE_VERSION` = `20` (any 18+ works)
+   - `LIBRARY_PATH` = `/etc/secrets/library.json`
    - Do not set `PORT`: Render provides it and `server.js` reads it.
+   - Secret File (same Environment page): file name `library.json`, contents of your local `app/library.json` (`pbcopy < app/library.json` copies it). It stays out of Git because it holds podcast excerpts. Upload it again whenever you rebuild the library. Render's combined limit for secret files is 1 MB.
 5. Create the service and wait for "Live".
 
 **After every deploy (smoke test)**
-1. Open the Render URL, paste a short text, and confirm phrase cards appear.
-2. Press Check on one practice reply and confirm feedback appears.
-3. Run `node tests/rate-limit-check.js https://YOUR-APP.onrender.com`. Expect 400s, then 429s from request #21. Afterwards your IP is blocked for about 10 minutes.
-4. Check the Render logs for errors.
+1. Open the Render URL and confirm the feed shows the library cards.
+2. On Your text, paste a short text and confirm phrase cards appear.
+3. Send one Speak reply and confirm feedback appears.
+4. Run `node tests/rate-limit-check.js https://YOUR-APP.onrender.com`. Expect 400s, then 429s from request #21. Afterwards your IP is blocked for about 10 minutes.
+5. Check the Render logs for errors, including a "No library file" warning.
 
 **Rollback:** Render dashboard → your service → Events (or Deploys) → pick the last good deploy → Rollback. Then re-run the smoke test. If a secret was ever exposed, rotate the key in OpenRouter first, then update `OPENROUTER_API_KEY` on Render.
 
