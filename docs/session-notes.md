@@ -2,6 +2,12 @@
 
 Read this with `AGENTS.md`, `docs/content-plan.md` and `docs/ui-spec.md`. This file is public (the repo is public), so it holds no transcript text.
 
+## Status as of Nov 29 (this section is current; older sections below may be out of date)
+- **Live** (`fe78a53`): content library (20 cards), Speak as a conversation (`/api/chat`, then a summary from `/api/feedback`), JSON schema for phrase search, rate limit 20 phrase searches and 40 Speak calls per 10 minutes. `LIBRARY_PATH` and the Secret File are set on Render; deploys may need Manual Deploy.
+- **Build 4 (due Mon Nov 30, noon):** Track A. Eval scores 0/10 → 9/10 → 7/10 → 10/10 (`tests/eval-cases.json`, `tests/eval-run.js`; answers and scores are in `content-test/`, not in Git). Scorecard image: `docs/build4-scorecard.png`.
+- **Still to do:** one outside target-user review, submit (Product Page URL, note, scorecard screenshot), (build log says about 4 hours).
+- **Known issues:** the extra-round question sometimes drifts from the phrase; the summary covers only the last reply; the demo video shows the older Speak screen; some live "better" replies add details the learner did not say.
+
 ## Next deadlines (from the course site)
 - **Build 4: Test & Improve, due Mon Nov 30 at noon (New York). Not handed in yet.**
 - Build 5, due Dec 7.
