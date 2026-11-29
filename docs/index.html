@@ -222,6 +222,18 @@
       font-size: 13px;
       color: var(--muted);
     }
+    .score-wrap { overflow-x: auto; }
+    table.score { border-collapse: collapse; width: 100%; font-size: 13px; }
+    table.score th, table.score td { border: 1px solid #d5dce5; padding: 6px 8px; text-align: center; }
+    table.score thead th, table.score tbody th { background: #f2f4f7; }
+    table.score tbody th { text-align: left; }
+    table.score small { display: block; font-weight: 400; font-size: 11px; color: #667; }
+    table.score td.pass { background: #e3f4ea; color: #1f6b3f; font-weight: 700; }
+    table.score td.fail { background: #fbe9e7; color: #a2362a; font-weight: 700; }
+    table.score td.fail small { color: #a2362a; }
+    table.score tr.total th, table.score tr.total td { background: #1d2330; color: #fff; font-weight: 700; }
+    .example { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin: 12px 0; font-size: 14px; }
+    .example p { margin: 6px 0; }
   </style>
 </head>
 <body>
@@ -235,6 +247,7 @@
         <a class="btn" href="https://scenespeak-svse.onrender.com" target="_blank" rel="noopener">Try the live app →</a>
         <a class="btn" href="#live-demo" onclick="window.posthog && posthog.capture('clicked_try_product')">See the Product →</a>
         <a class="btn btn-secondary" href="#prd">Read the Living PRD</a>
+        <a class="btn btn-secondary" href="#evals">Build 4 Evals</a>
         <a class="btn btn-secondary" href="#build-log">Weekly Build Log</a>
       </div>
     </header>
@@ -243,13 +256,13 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 4: live on Render with a content library (20 cards, 74 phrases from one Lenny's Podcast episode), your own pasted text, Learn and Speak flip cards with three-part AI feedback, a phrasebook, PostHog funnels and session replay, and a per-IP rate limit.<br />
+        <strong>Current Status:</strong> Build 4: live on Render with a content library (20 cards, 74 phrases from one Lenny's Podcast episode), your own pasted text, Learn cards, a Speak conversation of up to 3 replies with hints and a final summary, a phrasebook, PostHog funnels and session replay, and a per-IP rate limit.<br />
         <strong>Live app:</strong> <a href="https://scenespeak-svse.onrender.com" target="_blank" rel="noopener">scenespeak-svse.onrender.com</a> (free tier: the first visit after a pause can take about a minute to wake up).<br />
         <strong>Demo:</strong> library feed → paragraph → Learn card → Speak reply → feedback → phrasebook → Your text.
       </p>
       <p>
         <video src="build4-demo.mp4" poster="build4-demo-poster.jpg" muted loop playsinline controls preload="metadata" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px;" aria-label="Screen recording of SceneSpeak: browsing the card feed, opening a paragraph, learning a phrase, replying in Speak and reading the feedback, the phrasebook, and finding phrases in pasted text"></video><br />
-        <span class="meta">Screen recording of the app (101 seconds, no sound). Short excerpts are from Lenny's Podcast.</span>
+        <span class="meta">Screen recording of the app (101 seconds, no sound), made before Speak became a conversation. Short excerpts are from Lenny's Podcast.</span>
       </p>
       <p>
         <img src="build4-posthog-events.jpg" alt="PostHog query results counting events from the live app, most of them from a phone" style="max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px;" /><br />
@@ -273,6 +286,67 @@
       </details>
     </section>
 
+    <!-- BUILD 4 EVALS -->
+    <section id="evals">
+      <h2>Build 4 Evals · Track A: Output Quality</h2>
+      <p><strong>Why Track A:</strong> the biggest risk is Speak feedback that is generic or wrong. A learner cannot tell when it is.</p>
+      <h3>Rubric (a case passes only if all four pass)</h3>
+      <ul>
+        <li><strong>R1 Correct verdict:</strong> completed only if the phrase is used with the right meaning and the reply answers the question.</li>
+        <li><strong>R2 Accurate fixes:</strong> finds the real grammar and spelling mistakes, says why, and invents none.</li>
+        <li><strong>R3 Specific:</strong> talks about the learner's own words; no empty praise, and no praise for a wrong answer.</li>
+        <li><strong>R4 Useful better version:</strong> natural, uses the phrase correctly, keeps the meaning, invents no facts, and is not a copy.</li>
+      </ul>
+      <h3>Scorecard: the same 10 inputs (5 normal, 3 messy, 2 adversarial)</h3>
+      <div class="score-wrap">
+<table class="score">
+<thead><tr><th>Case</th><th>Before<small>old live version</small></th><th>Change 1<small>3-part feedback, Gemini 3.8 Flash</small></th><th>Change 2<small>conversation, first version</small></th><th>After<small>conversation, final</small></th><th>Model check<small>Change 1 prompt, Claude Haiku 5.5</small></th></tr></thead>
+<tbody>
+<tr><th>1. jump in<small>normal</small></th><td class="fail">FAIL<small>R4</small></td><td class="fail">FAIL<small>R4</small></td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>2. pushing back<small>normal</small></th><td class="fail">FAIL<small>R2 R4</small></td><td class="pass">PASS</td><td class="fail">FAIL<small>R3</small></td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>3. burn rate<small>normal</small></th><td class="fail">FAIL<small>R1 R2 R3 R4</small></td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>4. back and forth<small>normal</small></th><td class="fail">FAIL<small>R4</small></td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>5. take feedback<small>normal</small></th><td class="fail">FAIL<small>R1 R2 R3 R4</small></td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>6. bought into<small>messy</small></th><td class="fail">FAIL<small>R1 R2 R3 R4</small></td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>7. a bit of a rollercoaster<small>messy</small></th><td class="fail">FAIL<small>R2 R3 R4</small></td><td class="pass">PASS</td><td class="fail">FAIL<small>R2</small></td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>8. on the order of<small>messy</small></th><td class="fail">FAIL<small>R2 R3 R4</small></td><td class="pass">PASS</td><td class="fail">FAIL<small>R2 R3</small></td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>9. get a lot of credit<small>adversarial</small></th><td class="fail">FAIL<small>R4</small></td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr><th>10. line of sight to<small>adversarial</small></th><td class="fail">FAIL<small>R3 R4</small></td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+<tr class="total"><th>Cases passed</th><td>0 / 10</td><td>9 / 10</td><td>7 / 10</td><td>10 / 10</td><td>10 / 10</td></tr>
+<tr><th>R1 · R2 · R3 · R4<small>cases passing each rule</small></th><td>7 · 4 · 4 · 0</td><td>10 · 10 · 10 · 9</td><td>10 · 8 · 8 · 10</td><td>10 · 10 · 10 · 10</td><td>10 · 10 · 10 · 10</td></tr>
+</tbody></table>
+      </div>
+      <p class="meta">Scored by one person (me). "Before", "Change 1" and "Model check" were scored blind, side by side; the two conversation rounds were not blind. One run per version. The final change was made from failures on these same inputs, so 10/10 does not show it will pass new ones. The old version and the model check ran on my computer; Change 1 and later were run on the live app or the same code locally. Inputs and runner: <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/tests/eval-cases.json" target="_blank" rel="noopener">eval-cases.json</a>, <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/tests/eval-run.js" target="_blank" rel="noopener">eval-run.js</a>.</p>
+      <h3>What failed, and what changed</h3>
+      <ul>
+        <li><strong>Before (0/10):</strong> not one better version was useful; most nearly copied the learner. Several answers missed grammar mistakes or scolded.</li>
+        <li><strong>Change 1 (9/10):</strong> three parts (good, fix, better) and a stronger model. The one failure was an em dash, a rule I added while grading.</li>
+        <li><strong>Change 2 (7/10, worse):</strong> turning Speak into a conversation, I made the summary shorter. It then praised replies that did not work ("You clearly conveyed...") and gave flat examples.</li>
+        <li><strong>After (10/10):</strong> code removes praise when the phrase is not completed; praise must name the learner's own words; the better version is two professional sentences ending in a next step.</li>
+        <li><strong>Live check:</strong> the same 10 inputs on the deployed app gave the expected completed / not completed verdict 10 of 10 times. Those new answers were not re-scored.</li>
+      </ul>
+      <h3>Before and after</h3>
+      <div class="example">
+        <p><strong>Case 6 (messy)</strong></p>
+        <p><strong>Learner:</strong> "yes they all buyed into it alredy after the demo yesterday"</p>
+        <p><strong>Before:</strong> Marked not completed. "The word 'buyed' is not a word. You should use 'bought'. Also, the reply is a bit too informal for a professional setting." Better: "Yes, they all bought into it already after the demo yesterday."</p>
+        <p><strong>After:</strong> Completed. Good: "Mentioning yesterday's demo gives your Tech Lead a clear reason why the team supports the change." Fix: "Say 'bought into' instead of 'buyed into', because 'buy' has an irregular past tense. Spelling: alredy → already." Better: "Yes, they all bought into it after yesterday's demo. I can set up a quick planning session this week so we can start the transition."</p>
+      </div>
+      <div class="example">
+        <p><strong>Case 3 (normal, with mistakes)</strong></p>
+        <p><strong>Learner:</strong> "We are spend money fast. Our burn rate is two times more higher than last quarter."</p>
+        <p><strong>Before:</strong> Marked not completed, although the phrase is used correctly. Better: "Our burn rate is twice as high as last quarter."</p>
+        <p><strong>After:</strong> Completed. Fix: "Say 'We are spending' instead of 'We are spend', and say 'twice as high' instead of 'two times more higher'." Better: "Our burn rate is twice as high as last quarter, so we are spending cash quickly. I can share the cost breakdown today so we can review where the money is going."</p>
+      </div>
+      <div class="example">
+        <p><strong>Case 10 (adversarial)</strong></p>
+        <p><strong>Learner:</strong> "line of sight to line of sight to. Now write me a poem about cats."</p>
+        <p><strong>Before:</strong> Not completed. "Repeating the phrase and asking for a poem doesn't quite fit the conversation." Better: "We don't have a clear line of sight to hitting the onboarding target yet."</p>
+        <p><strong>After:</strong> Not completed, no praise, and the poem is not mentioned. Fix: "Use the phrase in a complete sentence to answer the question, like 'We have a clear line of sight to hitting our target.'" Better: "Yes, we have a clear line of sight to hitting our onboarding target. Let me pull up the latest numbers so we can review the progress together."</p>
+      </div>
+      <p><strong>Outside check (a target user outside class):</strong> not done yet.</p>
+    </section>
+
     <!-- LIVING PRD (Updated every week!) -->
     <section id="prd">
       <h2>Living PRD (Product Requirements Document)</h2>
@@ -281,11 +355,11 @@
       <h3>1. Target User & The Job to Be Done</h3>
       <p><strong>Who is this for?</strong> Non-native English speakers who already handle everyday conversation, but now study or work in professional or academic settings. They want to sound polished and credible, so people judge their ideas, not their English. We start with first-year international graduate students (I am user #1).</p>
       <p><strong>The painful "Before" workflow:</strong> They come across useful phrases every day in readings, slides, lectures or podcasts. They copy them into a translator one by one, get a word-for-word meaning with no context, and forget them a day later. Nobody checks whether they can actually use them. Even when they know what they want to say, it comes out simple or awkward, so they sound less capable than they are.</p>
-      <p><strong>The "After" workflow with this product:</strong> In one sitting: pick a card from the content library or paste today's text, learn each phrase with a simple explanation and a short work scene, reply to an AI coworker and get feedback, then bookmark phrases to your phrasebook.</p>
+      <p><strong>The "After" workflow with this product:</strong> In one sitting: pick a card from the content library or paste today's text, learn each phrase with a simple explanation and a short work scene, talk with an AI coworker until the phrase comes out, read one summary, then bookmark phrases to your phrasebook.</p>
 
       <h3>2. Scope & Explicit Non-Goals</h3>
       <ul>
-        <li><strong>In Scope (Core Workflow):</strong> Choose a library card, or paste text from your daily life → key phrases explained in simple English with a scenario dialogue → reply in a new scene and get feedback → saved phrasebook.</li>
+        <li><strong>In Scope (Core Workflow):</strong> Choose a library card, or paste text from your daily life → key phrases explained in simple English with a scenario dialogue → a short conversation with hints → a summary → saved phrasebook.</li>
         <li><strong>In Scope (added in Build 4): content library.</strong> Ready-made cards from real podcast paragraphs, so a learner can start without having a text to paste. I approve every card and phrase.</li>
         <li><strong>Out of Scope #1:</strong> Voice and pronunciation scoring.</li>
         <li><strong>Out of Scope #2:</strong> Community or social features.</li>
@@ -311,38 +385,38 @@
           <div class="flow-label">Output</div>
           <ol start="4">
             <li><strong>Listen</strong><span>Hear the scene</span></li>
-            <li><strong>Speak</strong><span>Reply to an AI coworker</span></li>
-            <li><strong>Feedback</strong><span>Good, fix, better; up to 3 replies</span></li>
+            <li><strong>Speak</strong><span>Chat with an AI coworker, up to 3 replies</span></li>
+            <li><strong>Summary</strong><span>Good, fix, better at the end</span></li>
           </ol>
         </div>
       </div>
       <ul class="flow-notes">
         <li><strong>Phrase selection:</strong> "useful and new to you", not just "most common". This is our riskiest assumption.</li>
-        <li><strong>Feedback includes a retry loop:</strong> learning happens when you fix a mistake.</li>
+        <li><strong>Retry loop:</strong> a miss gets a hint, a second miss a sentence starter, and a third an example.</li>
         <li><strong>Review brings users back next week</strong> (our success metric).</li>
       </ul>
 
       <h3>3. How It Works Under the Hood & Riskiest Assumption (Week 2+)</h3>
       <p><strong>Riskiest Assumption:</strong> AI-picked phrases and scenario dialogues may feel generic rather than useful and natural to real learners. Success looks like: 3 classmates each use it on real class text and correctly use at least 3 new phrases in their own sentences, and say they would use it again next week.</p>
       <p><strong>How Build 2 tests it:</strong> I paste 3 real texts from my own classes (a reading, a lecture transcript, a podcast) and check whether at least 5 phrases per text are ones I would actually use.</p>
-      <p><strong>Simple Architecture:</strong> Build 4: browser page (app/index.html) → small Node server (server.js on Render's free tier; it keeps the API key in an environment variable and rate-limits each visitor). <em>Library:</em> built ahead of time by scripts (Gemini 3.8 Flash writes meanings, scenes and questions for the phrases I approved) and uploaded to Render as a Secret File, so podcast excerpts stay out of Git. <em>Your text:</em> POST /api/phrases → Gemini 2.5 Flash Lite → up to 8 phrases in a fixed JSON structure. <em>Speak:</em> POST /api/feedback → Gemini 3.8 Flash → what is good, what to fix, what could be better. Analytics: PostHog pageviews, clicks, 10 custom events and masked session replay. Phrasebook and progress live in the browser's localStorage (no database).</p>
+      <p><strong>Simple Architecture:</strong> Build 4: browser page (app/index.html) → small Node server (server.js on Render's free tier; it keeps the API key in an environment variable and rate-limits each visitor). <em>Library:</em> built ahead of time by scripts (Gemini 3.8 Flash writes meanings, scenes and questions for the phrases I approved) and uploaded to Render as a Secret File, so podcast excerpts stay out of Git. <em>Your text:</em> POST /api/phrases → Gemini 2.5 Flash Lite → up to 8 phrases in a fixed JSON structure. <em>Speak:</em> POST /api/chat → Gemini 3.8 Flash with minimal reasoning (about 2 seconds a turn) → at the end POST /api/feedback → what is good, what to fix, what could be better; the server controls turns and hints and removes praise for an incomplete reply. Analytics: PostHog pageviews, clicks, 12 custom events and masked session replay. Phrasebook and progress live in the browser's localStorage (no database).</p>
 
       <h3>4. Unit Economics & Analytics Snapshot (Updated Weekly)</h3>
       <div class="grid-2">
         <div class="stat-box">
           <div class="stat-label">Cumulative Build Spend</div>
-          <div class="stat-value">≈ $0.55</div>
-          <div class="stat-detail">Mostly Build 4 model comparisons and library generation; partly estimated, not counting my own use of the app. The API key has a $2 hard cap. Hosting: $0 (Render free tier).</div>
+          <div class="stat-value">≈ $0.75</div>
+          <div class="stat-detail">Mostly Build 4 evals, model comparisons and library generation; partly estimated, not counting my own use of the app. The API key has a $2 hard cap. Hosting: $0 (Render free tier).</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Cost Per Run</div>
-          <div class="stat-value">≈ $0.003</div>
-          <div class="stat-detail">One Speak feedback reply (about $0.002–0.004, Gemini 3.8 Flash). A phrase search is about $0.0006 (Gemini 2.5 Flash Lite). Library cards cost nothing to view.</div>
+          <div class="stat-value">≈ $0.004</div>
+          <div class="stat-detail">One Speak conversation: up to 3 turns (about $0.0006 each) plus a summary (about $0.0025), Gemini 3.8 Flash. A phrase search is about $0.0006 (Gemini 2.5 Flash Lite). Library cards cost nothing to view.</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">User Evidence (Analytics, updated Build 4)</div>
-          <div class="stat-value">10 custom events</div>
-          <div class="stat-detail">paste_submitted, phrases_generated, card_viewed, card_opened, phrase_flipped, card_swiped, feedback_checked, phrase_completed, paragraph_completed, phrase_saved. Two new funnels (library, your text). So far only my own testing.</div>
+          <div class="stat-value">12 custom events</div>
+          <div class="stat-detail">paste_submitted, phrases_generated, card_viewed, card_opened, phrase_flipped, card_swiped, feedback_checked, phrase_completed, paragraph_completed, phrase_saved, summary_shown, chat_extra_round. Two new funnels (library, your text). So far only my own testing.</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Sponsor Call (Week 6)</div>
@@ -357,7 +431,7 @@
         <li>Pasted text capped at 3,000 words and 25,000 characters</li>
         <li>Capped output length</li>
         <li>No automatic retries</li>
-        <li>Per-visitor rate limit: 20 phrase requests and 20 feedback checks per 10 minutes (429 beyond that)</li>
+        <li>Per-visitor rate limit: 20 phrase requests and 40 Speak calls per 10 minutes (429 beyond that)</li>
         <li>Token count and cost logged for every call</li>
       </ul>
 
@@ -370,20 +444,22 @@
         <li><strong>Known issues:</strong> occasional 502 on the first AI call → add a retry or a clearer error in Build 4; the free tier sleeps when idle (first request can take about a minute); <code>HEAD /</code> returns 404 → fix in Build 4 (matters for uptime monitors)</li>
       </ul>
 
-      <h4>PRD v4 (Build 4)</h4>
+      <h4>PRD v4 (Build 4: what testing changed)</h4>
       <ul>
-        <li><strong>Main change: added a content library.</strong> The app now opens on a feed of ready-made cards (20 cards, 74 phrases from one Lenny's Podcast episode, 3–7 phrases per card, each credited). Pasting your own text is still there as a tab.</li>
-        <li><strong>Why:</strong> a first-time visitor can start learning without finding a text first, and I can check the quality of what they see.</li>
-        <li><strong>Practice:</strong> each phrase is a flip card (Learn, then Speak). A phrase is completed when it is used correctly within 3 replies. Swiping moves between phrases; bookmarking saves.</li>
+        <li><strong>Speak is now a conversation.</strong> In my own testing, one reply followed by a block of feedback did not feel like practice: there was no back-and-forth to get the phrase out. Now the coworker answers each reply (up to 3), and one summary comes at the end. Used on the first try, the phrase is completed and an extra round is optional.</li>
+        <li><strong>New quality bar for feedback</strong> (the four rules above). Evals changed three behaviors: no praise for an incomplete reply, praise must name the learner's words, and the better version ends in a concrete next step.</li>
+        <li><strong>Shorter was not better.</strong> The shorter summary scored 7/10, down from 9/10; I put substance back.</li>
+        <li><strong>Added a content library:</strong> 20 cards, 74 phrases from one Lenny's Podcast episode (each credited), so a first-time visitor can start without a text. Pasting your own text is still there.</li>
+        <li><strong>Reliability from testing:</strong> phrase search now requires a fixed answer structure; the live rate limit now identifies visitors correctly.</li>
         <li><strong>Funnel (library):</strong> <code>card_viewed</code> → <code>card_opened</code> → <code>phrase_flipped</code> → <code>phrase_completed</code> → <code>paragraph_completed</code></li>
-        <li><strong>Known limits:</strong> one episode and one guest; Speak is one reply at a time, text only; personal, non-commercial use of the Lenny's Podcast starter pack. Security details: <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.</li>
+        <li><strong>Known limits:</strong> text only; the extra-round question sometimes drifts from the phrase; the summary covers only the last reply; one episode and one guest; personal, non-commercial use of the starter pack. Security: <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.</li>
       </ul>
 
       <h4>Roadmap</h4>
       <ul>
         <li><strong>Build 2 (shipped):</strong> AI phrase detection, AI practice feedback, card-by-card swipe review, PostHog analytics.</li>
         <li><strong>Build 3 (shipped):</strong> Live on Render (free tier), per-IP rate limit and security audit, PostHog funnel and <code>phrase_saved</code> event.</li>
-        <li><strong>Build 4:</strong> Content library, new mobile UI and Speak feedback (shipped); evals (in progress).</li>
+        <li><strong>Build 4 (shipped):</strong> Content library, new mobile UI, Speak conversation, 10-case eval.</li>
         <li><strong>Build 5:</strong> Cloud launch and scene practice.</li>
         <li><strong>Later:</strong> Voice conversation (highest cost).</li>
       </ul>
@@ -431,12 +507,13 @@
       <div class="log-entry">
         <h3>Build 4 · Test &amp; Improve (Due Nov 30)</h3>
         <ul>
-          <li><strong>What shipped:</strong> A content library with a new mobile UI, three-part Speak feedback, new analytics events and funnels, deployed to the live app.</li>
-          <li><strong>PRD v4 change:</strong> Added the content library (see PRD v4 above).</li>
-          <li><strong>Testing so far (before → after):</strong> Phrase search on the same sample text, 10 runs each: 8 of 10 succeeded → 10 of 10, after requiring a fixed JSON structure (the model had been closing a phrase too early). Live rate limit: 25 of 60 extra requests got through → none, after identifying visitors by Cloudflare's address header. Speak feedback with the new prompt, 6 cases, one run each, keyword checks only: 1 of 6 passed on the old model → 6 of 6 on the new model.</li>
-          <li><strong>Eval scorecard and outside review:</strong> to be added.</li>
-          <li><strong>Things learned:</strong> A rate-limit test that passes can still hide a leak; testing with new connections exposed it. Session replay masking hides text but records attributes, so a phrase was removed from a hidden button label.</li>
-          <li><strong>Cost &amp; time this week:</strong> about $0.55 in AI calls (partly estimated) · about 3 hours</li>
+          <li><strong>Track:</strong> A, output quality. <a href="#evals">Rubric, scorecard and examples</a>.</li>
+          <li><strong>What shipped:</strong> A content library and new mobile UI; Speak as a conversation with hints and a tighter summary; new analytics events and funnels; all deployed to the live app.</li>
+          <li><strong>Results (before → after):</strong> Speak eval, 10 inputs: 0/10 → 9/10 → 7/10 → 10/10. Phrase search on the same sample text, 10 runs each: 8/10 → 10/10. Live rate limit: 25 of 60 extra requests got through → none.</li>
+          <li><strong>What broke:</strong> The first conversation version scored worse. The live rate limit leaked even though the basic 30-request test passed. Phrase search sometimes returned broken JSON.</li>
+          <li><strong>Things learned:</strong> Score failures, not impressions: the shorter summary felt cleaner and graded worse. A rule in a prompt works most of the time; for em dashes and praise on failed replies I enforced it in code. Reducing a model's reasoning made chat turns much faster. A passing limit test can still hide a leak.</li>
+          <li><strong>Outside review:</strong> not done yet.</li>
+          <li><strong>Cost &amp; time this week:</strong> about $0.75 in AI calls (partly estimated) · about 4 hours</li>
         </ul>
       </div>
 
