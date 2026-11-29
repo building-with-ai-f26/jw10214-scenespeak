@@ -300,7 +300,7 @@
       <h3>Scorecard: the same 10 inputs (5 normal, 3 messy, 2 adversarial)</h3>
       <div class="score-wrap">
 <table class="score">
-<thead><tr><th>Case</th><th>Before<small>old live version</small></th><th>Change 1<small>3-part feedback, Gemini 3.8 Flash</small></th><th>Change 2<small>conversation, first version</small></th><th>After<small>conversation, final</small></th><th>Model check<small>Change 1 prompt, Claude Haiku 5.5</small></th></tr></thead>
+<thead><tr><th>Case</th><th>Before<small>old live version</small></th><th>Change 1<small>3-part feedback, stronger model (Gemini 3.8 Flash)</small></th><th>Change 2<small>shorter summary, never scold (conversation version)</small></th><th>After<small>no praise unless completed, specific praise, next step</small></th><th>Model check<small>Change 1 prompt, Claude Haiku 5.5</small></th></tr></thead>
 <tbody>
 <tr><th>1. jump in<small>normal</small></th><td class="fail">FAIL<small>R4</small></td><td class="fail">FAIL<small>R4</small></td><td class="pass">PASS</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
 <tr><th>2. pushing back<small>normal</small></th><td class="fail">FAIL<small>R2 R4</small></td><td class="pass">PASS</td><td class="fail">FAIL<small>R3</small></td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
@@ -316,13 +316,13 @@
 <tr><th>R1 · R2 · R3 · R4<small>cases passing each rule</small></th><td>7 · 4 · 4 · 0</td><td>10 · 10 · 10 · 9</td><td>10 · 8 · 8 · 10</td><td>10 · 10 · 10 · 10</td><td>10 · 10 · 10 · 10</td></tr>
 </tbody></table>
       </div>
-      <p class="meta">Scored by one person (me). "Before", "Change 1" and "Model check" were scored blind, side by side; the two conversation rounds were not blind. One run per version. The final change was made from failures on these same inputs, so 10/10 does not show it will pass new ones. The old version and the model check ran on my computer; Change 1 and later were run on the live app or the same code locally. Inputs and runner: <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/tests/eval-cases.json" target="_blank" rel="noopener">eval-cases.json</a>, <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/tests/eval-run.js" target="_blank" rel="noopener">eval-run.js</a>.</p>
+      <p class="meta">Scored by one person (me). "Before", "Change 1" and "Model check" were scored blind, side by side; "Change 2" and "After" were not blind. Each input is a single reply, so multi-turn conversations were not scored. One run per version. The final change was made from failures on these same inputs, so 10/10 does not show it will pass new ones. The old version and the model check ran on my computer; Change 1 and later were run on the live app or the same code locally. Inputs and runner: <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/tests/eval-cases.json" target="_blank" rel="noopener">eval-cases.json</a>, <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/tests/eval-run.js" target="_blank" rel="noopener">eval-run.js</a>.</p>
       <h3>What failed, and what changed</h3>
       <ul>
         <li><strong>Before (0/10):</strong> not one better version was useful; most nearly copied the learner. Several answers missed grammar mistakes or scolded.</li>
-        <li><strong>Change 1 (9/10):</strong> three parts (good, fix, better) and a stronger model. The one failure was an em dash, a rule I added while grading.</li>
-        <li><strong>Change 2 (7/10, worse):</strong> turning Speak into a conversation, I made the summary shorter. It then praised replies that did not work ("You clearly conveyed...") and gave flat examples.</li>
-        <li><strong>After (10/10):</strong> code removes praise when the phrase is not completed; praise must name the learner's own words; the better version is two professional sentences ending in a next step.</li>
+        <li><strong>Change 1 (0 → 9/10):</strong> three-part feedback (good, fix, better) on a stronger model, which must explain fixes and not copy the reply. The one failure was an em dash, a rule I added while grading.</li>
+        <li><strong>Change 2 (9 → 7/10, worse):</strong> while turning Speak into a conversation, I told the summary to be shorter, speak to "you" and never scold. It then praised replies that did not work ("You clearly conveyed...") and gave flat examples. I think "never scold" pushed it to force praise; I did not test that rule on its own.</li>
+        <li><strong>After (7 → 10/10):</strong> no praise unless the phrase is completed (enforced in code); praise must name the learner's own words; the suggested reply is two professional sentences ending in a concrete next step.</li>
         <li><strong>Live check:</strong> the same 10 inputs on the deployed app gave the expected completed / not completed verdict 10 of 10 times. Those new answers were not re-scored.</li>
       </ul>
       <h3>Before and after</h3>
@@ -448,7 +448,7 @@
       <ul>
         <li><strong>Speak is now a conversation.</strong> In my own testing, one reply followed by a block of feedback did not feel like practice: there was no back-and-forth to get the phrase out. Now the coworker answers each reply (up to 3), and one summary comes at the end. Used on the first try, the phrase is completed and an extra round is optional.</li>
         <li><strong>New quality bar for feedback</strong> (the four rules above). Evals changed three behaviors: no praise for an incomplete reply, praise must name the learner's words, and the better version ends in a concrete next step.</li>
-        <li><strong>Shorter was not better.</strong> The shorter summary scored 7/10, down from 9/10; I put substance back.</li>
+        <li><strong>Shorter and gentler was not better.</strong> That summary scored 7/10, down from 9/10; I added stricter praise rules and put substance back.</li>
         <li><strong>Added a content library:</strong> 20 cards, 74 phrases from one Lenny's Podcast episode (each credited), so a first-time visitor can start without a text. Pasting your own text is still there.</li>
         <li><strong>Reliability from testing:</strong> phrase search now requires a fixed answer structure; the live rate limit now identifies visitors correctly.</li>
         <li><strong>Funnel (library):</strong> <code>card_viewed</code> → <code>card_opened</code> → <code>phrase_flipped</code> → <code>phrase_completed</code> → <code>paragraph_completed</code></li>
@@ -510,7 +510,7 @@
           <li><strong>Track:</strong> A, output quality. <a href="#evals">Rubric, scorecard and examples</a>.</li>
           <li><strong>What shipped:</strong> A content library and new mobile UI; Speak as a conversation with hints and a tighter summary; new analytics events and funnels; all deployed to the live app.</li>
           <li><strong>Results (before → after):</strong> Speak eval, 10 inputs: 0/10 → 9/10 → 7/10 → 10/10. Phrase search on the same sample text, 10 runs each: 8/10 → 10/10. Live rate limit: 25 of 60 extra requests got through → none.</li>
-          <li><strong>What broke:</strong> The first conversation version scored worse. The live rate limit leaked even though the basic 30-request test passed. Phrase search sometimes returned broken JSON.</li>
+          <li><strong>What broke:</strong> The shorter, never-scold summary scored worse. The live rate limit leaked even though the basic 30-request test passed. Phrase search sometimes returned broken JSON.</li>
           <li><strong>Things learned:</strong> Score failures, not impressions: the shorter summary felt cleaner and graded worse. A rule in a prompt works most of the time; for em dashes and praise on failed replies I enforced it in code. Reducing a model's reasoning made chat turns much faster. A passing limit test can still hide a leak.</li>
           <li><strong>Outside review:</strong> not done yet.</li>
           <li><strong>Cost &amp; time this week:</strong> about $0.75 in AI calls (partly estimated) · about 4 hours</li>
