@@ -5,7 +5,7 @@
 //   node tests/feedback-check.js                              -> each case once, http://localhost:3000
 //   node tests/feedback-check.js --runs=3 http://localhost:3000
 //
-// Calls = cases x runs. Each counts toward the server's limit of 20 feedback requests per 10 minutes.
+// Calls = cases x runs. Each counts toward the server's limit of 40 feedback requests per 10 minutes.
 // The checks are simple word checks. Read the printed feedback too: only a person can judge if it teaches well.
 
 const PHRASE = "for the longest time";

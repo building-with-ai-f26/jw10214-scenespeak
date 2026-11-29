@@ -111,3 +111,13 @@ The limit was retested from one network and on the phrase route only; both route
 - [x] A phone is not blocked while the laptop is.
 - [x] Phone test and a live session replay (sound not confirmed).
 - [ ] Find out why the first AI answer was unreadable (check the Render logs).
+
+## Conversation version (2026-11-29)
+
+Speak is now a short conversation. New route `POST /api/chat` (one coworker turn); `POST /api/feedback` gives the summary at the end.
+
+- **Limit:** the two routes share one counter, raised from 20 to **40 calls per IP per 10 minutes**, because one conversation takes up to 4 calls. Worst case, one IP sending only summaries could spend about $0.23 per 10 minutes (estimate) and use up a $2 cap in under 2 hours. The spending limit on the key remains the backstop.
+- **Input limits:** at most 3 learner replies and 2 coworker turns, each up to 300 characters; phrase up to 100 and opening line up to 400. Other shapes get a 400.
+- **Prompt injection:** replies and earlier coworker turns come from the browser and are treated as data in the prompt. A determined user could still use the route for short unrelated text, within the limit.
+- **Checked locally with a fake AI:** validation cases, cleanup of model output, a 502 path, and the shared limit (blocked from call 41). **Not yet rechecked live.**
+

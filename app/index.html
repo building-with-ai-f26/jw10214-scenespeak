@@ -205,6 +205,10 @@
   .bubble.works { background: var(--good-bg); color: var(--good); }
   .bubble.tip { background: var(--tip-bg); color: var(--tip); }
   .bubble.idea { background: var(--card); border: 1px solid #c8d1dc; white-space: pre-line; }
+  .bubble.hint { align-self: center; max-width: 100%; background: var(--mark-soft, #fff6d1); border: 1px dashed #d9b84a; font-size: 14px; }
+  .chat-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex: none; }
+  .chat-actions button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--text); background: var(--card); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .chat-actions button.main { background: var(--text); color: #fff; }
   .bubble.note { align-self: center; color: var(--muted); text-align: center; font-size: 14px; }
   .bubble.success { align-self: center; color: var(--good); font-weight: 700; font-size: 14px; }
   .reply { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 14px; border-top: 1px solid var(--line-light); }
@@ -462,16 +466,101 @@
   var sessions = {};   // per deck: where you are, which side, and each phrase's chat
   var player = null;   // the deck on screen: { deck, session }
 
-  function sendForFeedback(phrase, line, reply) {
-    return fetch("/api/feedback", {
+  function postJson(url, body) {
+    return fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phrase: phrase, line: line, reply: reply })
+      body: JSON.stringify(body)
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (data) {
         if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
         return data;
       });
+    });
+  }
+
+  // ---- Speak conversation: up to MAX_TRIES replies, hints after a miss, one summary at the end ----
+  // stage: "open" (waiting for a reply), "choice" (phrase used first time), "summary" (could not load it), "done".
+  function newChat() {
+    return { log: [], replies: [], coworker: [], tries: 0, completed: false, completedAt: 0, extra: false, followup: "", stage: "open", waiting: "", error: "", draft: "" };
+  }
+
+  function coworkerLine(item, chat, index) { // what the coworker said just before reply number "index"
+    return (item.practice.who + ": " + (index === 0 ? item.practice.line : chat.coworker[index - 1])).slice(0, 400);
+  }
+
+  function exampleFor(item, turn) {
+    if (turn.example) return turn.example;
+    var mine = (item.scene || []).filter(function (l) { return /^You:/.test(l); })[0] || "";
+    return mine.replace(/^You:\s*/, "");
+  }
+
+  function failed(chat, err) {
+    chat.waiting = "";
+    chat.error = err instanceof TypeError ? "Could not reach the server. Is it running (node server.js)?" : err.message;
+    chat.paint();
+  }
+
+  function loadSummary(deck, item, chat) {
+    var last = chat.replies.length - 1;
+    chat.waiting = "summary";
+    chat.stage = "summary";
+    chat.error = "";
+    chat.paint();
+    postJson("/api/feedback", { phrase: item.phrase, line: coworkerLine(item, chat, last), reply: chat.replies[last] }).then(function (fb) {
+      chat.waiting = "";
+      chat.stage = "done";
+      chat.log.push({ kind: "note", text: "Your summary" });
+      if (fb.good) chat.log.push({ kind: "works", text: "\u2705 Good: " + fb.good });
+      if (fb.fix) chat.log.push({ kind: "tip", text: "\u274c Fix: " + fb.fix });
+      if (fb.better) chat.log.push({ kind: "idea", text: "\ud83d\udca1 Could be better: \u201c" + fb.better + "\u201d" + (fb.tip ? "\n" + fb.tip : "") });
+      track("summary_shown", { completed: chat.completed, attempt: chat.tries, source: deck.source });
+      chat.paint();
+    }).catch(function (err) { failed(chat, err); });
+  }
+
+  function sendReply(deck, session, item, chat, position, reply) {
+    chat.waiting = "turn";
+    chat.error = "";
+    chat.log.push({ kind: "me", text: reply });
+    chat.draft = "";
+    chat.paint();
+    postJson("/api/chat", { phrase: item.phrase, line: coworkerLine(item, chat, 0), replies: chat.replies.concat(reply), coworker: chat.coworker }).then(function (turn) {
+      chat.waiting = "";
+      chat.replies.push(reply);
+      chat.tries = chat.replies.length;
+      var used = turn.used === true;
+      chat.log.push({ kind: "ai", who: item.practice.who, text: turn.reply });
+      track("feedback_checked", { ok: used, attempt: chat.tries, source: deck.source });
+      if (used && !chat.completed) {
+        chat.completed = true;
+        chat.completedAt = chat.tries;
+        completePhrase(deck, session, item, position, chat.tries);
+      }
+      if (chat.extra) return loadSummary(deck, item, chat); // the optional extra round is one reply long
+      if (used && chat.tries === 1 && turn.followup) {
+        chat.followup = turn.followup;
+        chat.coworker.push(turn.reply.slice(0, MAX_REPLY));
+        chat.stage = "choice";
+        return chat.paint();
+      }
+      if (used) return loadSummary(deck, item, chat);
+      if (chat.tries < MAX_TRIES) {
+        chat.coworker.push(turn.reply.slice(0, MAX_REPLY));
+        // Hint 1 comes from the card itself; hint 2 is the start of a sentence.
+        chat.log.push({ kind: "hint", text: chat.tries === 1
+          ? "Hint: \u201c" + item.phrase + "\u201d means: " + item.meaning
+          : "Start with: \u201c" + turn.starter + "\u201d" });
+        return chat.paint();
+      }
+      var example = exampleFor(item, turn);
+      if (example) chat.log.push({ kind: "hint", text: "Example: \u201c" + example + "\u201d" });
+      loadSummary(deck, item, chat);
+    }).catch(function (err) {
+      // A failed call does not count as a reply: put the text back so it can be sent again.
+      chat.log.pop();
+      chat.draft = reply;
+      failed(chat, err);
     });
   }
 
@@ -582,6 +671,8 @@
 
   // The Speak side. "chat" holds this phrase's replies, so they survive swiping away and back.
   function buildBack(item, chat) {
+    // Captured now: a late answer can repaint this card after the learner has left the player.
+    var deck = player.deck, session = player.session, position = session.pos + 1;
     var face = el("section", "face back");
     var top = el("div", "back-top");
     var row = el("div", "back-row");
@@ -618,33 +709,64 @@
     form.appendChild(send);
     face.appendChild(form);
 
-    function bubble(kind, text) {
-      var b = el("div", "bubble " + kind, text);
+    function bubble(kind, text, who) {
+      var b = el("div", "bubble " + kind, who ? undefined : text);
+      if (who) {
+        b.appendChild(el("div", "who", who));
+        b.appendChild(el("div", null, text));
+      }
       log.appendChild(b);
       return b;
     }
 
+    function actions(list) {
+      var row = el("div", "chat-actions");
+      list.forEach(function (a) {
+        var b = el("button", a[2] ? "main" : null, a[0]);
+        b.type = "button";
+        b.addEventListener("click", a[1]);
+        row.appendChild(b);
+      });
+      log.appendChild(row);
+    }
+
     function paint() {
       log.textContent = "";
-      if (item.practice) {
-        var ask = bubble("ai");
-        ask.appendChild(el("div", "who", item.practice.who));
-        ask.appendChild(el("div", null, item.practice.line));
-      } else {
-        bubble("note", "There is no practice question for this phrase.");
-      }
-      chat.log.forEach(function (m) { bubble(m.kind, m.text); });
-      if (chat.waiting) bubble("note", "Checking…");
+      if (item.practice) bubble("ai", item.practice.line, item.practice.who);
+      else bubble("note", "There is no practice question for this phrase.");
+      chat.log.forEach(function (m) { bubble(m.kind, m.text, m.who); });
+      if (chat.waiting) bubble("note", chat.waiting === "turn" ? item.practice.who + " is typing\u2026" : "Preparing your summary\u2026");
       if (chat.error) bubble("note", chat.error);
-      var over = chat.completed || chat.tries >= MAX_TRIES;
-      if (chat.completed) bubble("success", "Completed in reply " + chat.tries + " of " + MAX_TRIES);
-      else if (over) bubble("note", "That was reply " + MAX_TRIES + " of " + MAX_TRIES + ". Read the feedback, say the better version out loud, and move on. You can do it!");
+      if (chat.completed) bubble("success", "Completed in reply " + chat.completedAt + " of " + MAX_TRIES);
+      if (chat.stage === "choice") {
+        actions([
+          ["See summary", function () { loadSummary(deck, item, chat); }, true],
+          ["Chat once more", function () {
+            chat.extra = true;
+            chat.stage = "open";
+            // The new question becomes part of the coworker's last turn, so the next reply answers it.
+            var last = chat.coworker.length - 1;
+            chat.coworker[last] = (chat.coworker[last] + " " + chat.followup).slice(-MAX_REPLY);
+            chat.log.push({ kind: "ai", who: item.practice.who, text: chat.followup });
+            track("chat_extra_round", { source: deck.source });
+            chat.paint();
+          }]
+        ]);
+      }
+      if (chat.stage === "summary" && !chat.waiting) actions([["See summary", function () { loadSummary(deck, item, chat); }, true]]);
+      if (chat.stage === "done" && !chat.completed) {
+        actions([["Try again", function () {
+          var fresh = newChat();
+          Object.keys(fresh).forEach(function (k) { chat[k] = fresh[k]; });
+          chat.paint();
+        }, true]]);
+      }
       turnLabel.textContent = chat.completed ? "Completed" : "Reply " + Math.min(chat.tries + 1, MAX_TRIES) + " of " + MAX_TRIES;
       turnLabel.className = chat.completed ? "turn-label good" : "turn-label";
-      var locked = over || !item.practice;
+      var locked = chat.stage !== "open" || !item.practice;
       input.disabled = locked;
-      input.placeholder = locked ? (chat.completed ? "Completed" : "No replies left") : "Type your reply";
-      send.disabled = locked || chat.waiting;
+      input.placeholder = !locked ? "Type your reply" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
+      send.disabled = locked || Boolean(chat.waiting);
       if (input.value !== chat.draft) input.value = chat.draft;
       log.scrollTop = log.scrollHeight;
     }
@@ -657,34 +779,9 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var reply = input.value.trim();
-      if (!item.practice || chat.waiting || chat.completed || chat.tries >= MAX_TRIES) return;
+      if (!item.practice || chat.waiting || chat.stage !== "open") return;
       if (!reply) { chat.error = "Type a reply first, then press Send."; chat.paint(); return; }
-      var deck = player.deck;
-      var session = player.session;
-      var position = session.pos + 1;
-      chat.waiting = true;
-      chat.error = "";
-      chat.log.push({ kind: "me", text: reply });
-      chat.draft = "";
-      chat.paint();
-      sendForFeedback(item.phrase, item.practice.who + ": " + item.practice.line, reply).then(function (fb) {
-        chat.waiting = false;
-        chat.tries++;
-        var ok = fb.ok === true;
-        if (fb.good) chat.log.push({ kind: "works", text: "\u2705 Good: " + fb.good });
-        if (fb.fix) chat.log.push({ kind: "tip", text: "\u274c Fix: " + fb.fix });
-        if (fb.better) chat.log.push({ kind: "idea", text: "\ud83d\udca1 Could be better: \u201c" + fb.better + "\u201d" + (fb.tip ? "\n" + fb.tip : "") });
-        track("feedback_checked", { ok: ok, attempt: chat.tries, source: deck.source });
-        if (ok) { chat.completed = true; completePhrase(deck, session, item, position, chat.tries); }
-        chat.paint();
-      }).catch(function (err) {
-        // A failed call does not count as a reply: put the text back so it can be sent again.
-        chat.waiting = false;
-        chat.log.pop();
-        chat.draft = reply;
-        chat.error = err instanceof TypeError ? "Could not reach the server. Is it running (node server.js)?" : err.message;
-        chat.paint();
-      });
+      sendReply(deck, session, item, chat, position, reply);
     });
 
     paint();
@@ -784,7 +881,7 @@
     var stage = el("div", "stage" + (enterFrom ? " enter-from-" + enterFrom : ""));
     var flipper = el("div", "flipper" + (session.side === "speak" ? " speak" : ""));
     var key = normPhrase(item.phrase);
-    var chat = session.chats[key] || (session.chats[key] = { log: [], tries: 0, completed: false, waiting: false, error: "", draft: "" });
+    var chat = session.chats[key] || (session.chats[key] = newChat());
     flipper.appendChild(buildFront(item, deck));
     flipper.appendChild(buildBack(item, chat));
     stage.appendChild(flipper);
