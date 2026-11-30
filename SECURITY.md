@@ -122,3 +122,21 @@ Speak is now a short conversation. New route `POST /api/chat` (one coworker turn
 - **Checked locally with a fake AI:** validation cases, cleanup of model output, a 502 path, and the shared limit (blocked from call 41).
 - **Checked live** (commit `fe78a53`): the page matched `main`; the 10 eval inputs ran through both routes (all 200); 4 replies, a turn-count mismatch, a 301-character reply and broken JSON got 400, and `text/plain` got 415. The 40-call limit itself was not exercised live.
 
+## Live code secret search (2026-11-30)
+
+Downloaded what https://scenespeak-svse.onrender.com serves to a browser and searched it, ignoring case, for `sb_secret_`, `service_role`, `sk-or-`, `sk-ant-`, `sk-proj-` and `sk_live_`. The live page was identical to `app/index.html` on `main` (commit `867570f`).
+
+| Searched | Source | Secret patterns found |
+|---|---|---|
+| Page HTML, including its inline JavaScript (64,515 bytes) | Live site `/` | None |
+| `library.json` (90,001 bytes) | Live site `/library.json` | None |
+| `array.js` (396,570 bytes) | PostHog, loaded by the page | None |
+| `config.js` (1,194 bytes) | PostHog, remote settings for this project | None |
+| `posthog-recorder.js` (244,887 bytes) | PostHog, session replay | None |
+
+**Result: no secrets found.** The only key-like match was the PostHog project token (`phc_`), twice in the page and once in PostHog's `config.js`. It is public by design.
+
+**Own API key:** the same five files were also searched for the real `OPENROUTER_API_KEY` from the local `.env` (the only key in it), both the full value and its last 16 characters, without printing it. Not found.
+
+The page references no JavaScript file of its own on the live site. The three PostHog files are the script the page loads, plus the settings and replay files for it; other files PostHog might load later were not searched. This searched for the six patterns above and that one key, so any other secret in a different format would not be found.
+
