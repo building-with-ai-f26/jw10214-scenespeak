@@ -138,5 +138,5 @@ Downloaded what https://scenespeak-svse.onrender.com serves to a browser and sea
 
 **Own API key:** the same five files were also searched for the real `OPENROUTER_API_KEY` from the local `.env` (the only key in it), both the full value and its last 16 characters, without printing it. Not found.
 
-The page references no JavaScript file of its own on the live site. The three PostHog files are the script the page loads, plus the settings and replay files for it; other files PostHog might load later were not searched. This is a search for the six patterns above, so a secret in another format would not be found.
+The page references no JavaScript file of its own on the live site. The three PostHog files are the script the page loads, plus the settings and replay files for it; other files PostHog might load later were not searched. This searched for the six patterns above and that one key, so any other secret in a different format would not be found.
 
