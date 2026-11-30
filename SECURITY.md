@@ -2,7 +2,7 @@
 
 **App type:** AI app. A plain Node server (`server.js`) calls OpenRouter on the visitor's behalf, plus a static page (`app/index.html`). **No database, no accounts, no login.** Learner data (phrasebook, known list) lives only in the visitor's own browser `localStorage`. The one secret is `OPENROUTER_API_KEY`, which stays on the server.
 
-*Status: draft for Build 3 (Go Live & Security Audit). Checked locally on 2026-11-24. Live at https://scenespeak-svse.onrender.com (Render free Web Service, commit `50bde8b`, `TRUST_PROXY=1`); the live rate-limit test passed and the cross-network check confirmed limits are per visitor.*
+*Status: Build 3 (Go Live & Security Audit). Checked locally on 2026-11-24. Live at https://scenespeak-svse.onrender.com (Render free Web Service, commit `50bde8b`, `TRUST_PROXY=1`); the live rate-limit test passed and the cross-network check confirmed limits are per visitor.*
 
 ## What was checked
 
