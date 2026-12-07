@@ -1028,7 +1028,9 @@
       log.appendChild(row);
     }
 
+    var peeked = false; // the summary has been shown at the bottom edge once
     function paint() {
+      var before = log.scrollTop;
       log.textContent = "";
       if (!item.practice) bubble("note", "There is no practice question for this phrase.");
       else if (chat.openingShown) voiceBubble(openingLine());
@@ -1086,10 +1088,11 @@
       send.disabled = locked || Boolean(chat.waiting);
       if (input.value !== chat.draft) input.value = chat.draft;
       goal.hidden = chat.completed; // "Completed" is already shown, and the room is better used by the chat
-      // With the summary in, stop at the coworker's last reply so both are on screen; otherwise follow the newest line.
-      var replies = log.querySelectorAll(".bubble.ai");
-      if (chat.stage === "done" && replies.length) log.scrollTop = replies[replies.length - 1].offsetTop - 10;
-      else log.scrollTop = log.scrollHeight;
+      // A new summary only peeks in at the bottom ("Your summary"); from then on the learner does the scrolling.
+      var title = Array.prototype.filter.call(log.querySelectorAll(".bubble.note"), function (n) { return n.textContent === "Your summary"; })[0];
+      if (chat.stage !== "done" || !title) { peeked = false; log.scrollTop = log.scrollHeight; }
+      else if (peeked) log.scrollTop = before;
+      else { peeked = true; log.scrollTop = title.offsetTop - log.clientHeight + 90; }
     }
     chat.paint = paint; // a late answer repaints whatever is on screen for this phrase
 
