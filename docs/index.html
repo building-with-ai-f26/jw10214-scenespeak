@@ -150,14 +150,14 @@
       --learn-bg: #ecfdf5; --learn-bd: #6ee7b7;
       --output-bg: #fffbeb; --output-bd: #fcd34d;
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 16px 22px;
       margin-bottom: 12px;
     }
     .flow-group { display: flex; flex-direction: column; gap: 6px; }
     .flow-group.input  { grid-column: span 1; }
     .flow-group.learn  { grid-column: span 2; }
-    .flow-group.output { grid-column: span 3; }
+    .flow-group.output { grid-column: span 2; }
     .flow-label {
       font-size: 11px;
       font-weight: 600;
@@ -384,8 +384,7 @@
         <div class="flow-group output">
           <div class="flow-label">Output</div>
           <ol start="4">
-            <li><strong>Listen</strong><span>Hear the scene</span></li>
-            <li><strong>Speak</strong><span>Chat with an AI coworker, up to 3 replies</span></li>
+            <li><strong>Speak</strong><span>Chat with an AI coworker</span></li>
             <li><strong>Summary</strong><span>Good, fix, better at the end</span></li>
           </ol>
         </div>
@@ -493,7 +492,7 @@
       <p class="meta">Build on at least two separate days each week outside class, including the November 3 break. Push commits and log actual progress, failures, PRD changes, costs, and hours here. All build deadlines are noon, New York time.</p>
 
       <div class="log-entry">
-        <h3>Build 1 · Intent.md & Throwaway Prototype (Due Nov 9)</h3>
+        <h3>Build 1 · Intent.md & Throwaway Prototype</h3>
         <ul>
           <li><strong>What shipped:</strong> A clickable local prototype with sample data (no AI yet) showing the full loop: key phrases → scene with read-aloud → "your turn" reply → phrasebook. Plus PRD v1 and a demo GIF.</li>
           <li><strong>Things learned with AI:</strong> Finishing the setup guide was a big unlock for me as a PM: I can now build small things on my own and focus on the product.</li>
@@ -503,7 +502,7 @@
       </div>
 
       <div class="log-entry">
-        <h3>Build 2 · Smallest Local Version & PostHog (Due Nov 16)</h3>
+        <h3>Build 2 · Smallest Local Version & PostHog</h3>
         <ul>
           <li><strong>What shipped:</strong> A working local app with real AI. Paste any text → <code>server.js</code> calls OpenRouter (Gemini 2.5 Flash Lite) → 5–8 key phrase cards, each with a meaning, the original sentence, and a scene. I also shipped real AI practice feedback (reply in a new scene, get feedback, retry up to 5 times), card-by-card swipe review (← Got it hides a phrase for good, Save → adds it to the phrasebook), PostHog on this page and the app (pageviews, clicks, 5 custom events, masked replays), PRD v2 with measured costs, and setup steps in AGENTS.md.</li>
           <li><strong>Riskiest assumption, first evidence:</strong> Most phrases were useful (e.g. "scope creep", "get buy-in", "stepping on anyone's toes"), but the AI also picked weak ones like "stalls" and "go after". So I capped results at 8 phrases (quality over quantity) and added swipes: the share of "Save" swipes in PostHog will show how useful the picks really are.</li>
@@ -513,7 +512,7 @@
       </div>
 
       <div class="log-entry">
-        <h3>Build 3 · Go Live &amp; Security Audit (Due Nov 23)</h3>
+        <h3>Build 3 · Go Live &amp; Security Audit</h3>
         <ul>
           <li><strong>What shipped:</strong> SceneSpeak is live at <a href="https://scenespeak-svse.onrender.com" target="_blank" rel="noopener">scenespeak-svse.onrender.com</a>, deployed on Render's free Web Service tier (Beginner lane; commit <code>50bde8b</code>, <code>TRUST_PROXY=1</code>). Before going public I added a per-IP rate limit to <code>/api/phrases</code> (20 per 10 minutes) and <code>/api/feedback</code> (40 per 10 minutes) that returns a 429 with a friendly message, and hardened the server: JSON-only API calls, security headers, request timeouts, and a real 413 for oversized pastes. The API key lives in Render's environment variables, not in Git. I also wrote <a href="https://github.com/building-with-ai-f26/jw10214-scenespeak/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a> and added "Shipping" and "Ask me first" sections to <code>AGENTS.md</code>.</li>
           <li><strong>Also shipped:</strong> A full PostHog funnel for the core workflow: Pageview → <code>paste_submitted</code> → <code>phrases_generated</code> → <code>card_swiped</code> → <code>phrase_saved</code>, with a new <code>phrase_saved</code> event (numbers only, no phrase text). I made that change the Week 3 way: branch <code>build-3</code> → PR #1 with what changed / why / what could break / how checked → manual browser test → merge. <code>AGENTS.md</code> rule 7 (added after the agent tried to turn off PostHog autocapture in Build 2): don't disable autocapture, session recording, or masking without asking.</li>
@@ -532,7 +531,7 @@
       </div>
 
       <div class="log-entry">
-        <h3>Build 4 · Test &amp; Improve (Due Nov 30)</h3>
+        <h3>Build 4 · Test &amp; Improve</h3>
         <ul>
           <li><strong>Track:</strong> A, output quality. <a href="#evals">Rubric, scorecard and examples</a>.</li>
           <li><strong>What shipped:</strong> A content library and new mobile UI; Speak as a conversation with hints and a tighter summary; new analytics events and funnels; all deployed to the live app.</li>
@@ -545,13 +544,13 @@
       </div>
 
       <div class="log-entry">
-        <h3>Build 5 · Ship.installer: Launch Ops, Rollback Check & 2-Min Video (Due Dec 7)</h3>
+        <h3>Build 5 · Ship.installer: Launch Ops, Rollback Check & 2-Min Video</h3>
         <ul>
-          <li><strong>What shipped:</strong> Voice replies in Speak with an AI coworker voice, a simpler practice flow, and a home screen icon, all live at <a href="https://scenespeak-svse.onrender.com" target="_blank" rel="noopener">scenespeak-svse.onrender.com</a>. The live files matched <code>main</code> (<code>ab617bb</code>) on Dec 7, and private files returned 404.</li>
+          <li><strong>What shipped:</strong> Voice replies in Speak with an AI coworker voice, a simpler practice flow, and a home screen icon, all live at <a href="https://scenespeak-svse.onrender.com" target="_blank" rel="noopener">scenespeak-svse.onrender.com</a>. The live files matched <code>main</code> (<code>ab617bb</code>), and private files returned 404.</li>
           <li><strong>Keys and spend:</strong> I searched the live page and library, the repository and the Git history (62 commits, including 14 PR heads): only the <code>.env.example</code> placeholder and the public PostHog token. Video and GIF files were not inspected. The real key is a Render environment variable with a $2 monthly cap.</li>
-          <li><strong>Rollback drill (Dec 6):</strong> Render's Rollback button failed ("could not roll back to deploy"). I recovered by deploying the older commit <code>3b5c530</code> by hand, which took 31.8 s by stopwatch, then redeployed the latest <code>main</code> (<code>ec57942</code>). Build logs are on each deploy's page and runtime logs are under Logs.</li>
+          <li><strong>Rollback drill:</strong> Render's Rollback button failed ("could not roll back to deploy"). I recovered by deploying the older commit <code>3b5c530</code> by hand, which took 31.8 s by stopwatch, then redeployed the latest <code>main</code> (<code>ec57942</code>). Build logs are on each deploy's page and runtime logs are under Logs.</li>
           <li><strong>What broke / changed:</strong> My first voice design put the transcript in a box to check before sending; it did not feel like talking, so I changed to hold and send. The summary pushed the coworker's last reply off screen, so it now only peeks in. Locally, an old server left running made the new voice routes return 404.</li>
-          <li><strong>Things learned:</strong> Do not count on one-click rollback; keep the last good commit ID handy. Trying the app on my own phone, screen by screen, found problems that checks with a fake AI did not.</li>
+          <li><strong>Things learned:</strong> Keep the last good commit ID handy. Trying the app on my own phone, screen by screen, found problems that checks with a fake AI did not.</li>
           <li><strong>2-minute video:</strong> to be added.</li>
           <li><strong>Cost &amp; time this week:</strong> about 1 cent per voice practice (partly estimated; total not tallied) · $0 hosting · about 2 hours.</li>
         </ul>
