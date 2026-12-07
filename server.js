@@ -557,6 +557,14 @@ function guardApi(req, res, route) {
   return true;
 }
 
+// Home screen icon and app settings. Only these exact paths are served, nothing else from disk.
+const APP_FILES = {
+  "/manifest.webmanifest": "application/manifest+json",
+  "/icons/icon-180.png": "image/png",
+  "/icons/icon-192.png": "image/png",
+  "/icons/icon-512.png": "image/png",
+};
+
 const server = http.createServer((req, res) => {
   const url = req.url.split("?")[0];
   if (req.method === "POST" && url === "/api/phrases") return guardApi(req, res, url) && handlePhrases(req, res);
@@ -577,6 +585,13 @@ const server = http.createServer((req, res) => {
       if (err) return send(res, 404, { error: "No library cards yet." });
       res.writeHead(200, Object.assign({ "Content-Type": "application/json; charset=utf-8" }, SECURITY_HEADERS));
       res.end(json);
+    });
+  }
+  if (req.method === "GET" && Object.prototype.hasOwnProperty.call(APP_FILES, url)) {
+    return fs.readFile(path.join(__dirname, "app", url), (err, data) => {
+      if (err) return send(res, 404, { error: "Not found" });
+      res.writeHead(200, Object.assign({ "Content-Type": APP_FILES[url], "Cache-Control": "max-age=86400" }, SECURITY_HEADERS));
+      res.end(data);
     });
   }
   res.writeHead(404, Object.assign({ "Content-Type": "text/plain" }, SECURITY_HEADERS));
