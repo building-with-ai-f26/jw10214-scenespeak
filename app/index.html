@@ -595,7 +595,7 @@
   // ---- Speak conversation: up to MAX_TRIES replies, hints after a miss, one summary at the end ----
   // stage: "open" (waiting for a reply), "choice" (phrase used first time), "summary" (could not load it), "done".
   function newChat() {
-    return { log: [], replies: [], coworker: [], tries: 0, completed: false, completedAt: 0, extra: false, followup: "", stage: "open", waiting: "", error: "", draft: "", spoken: false, opening: null };
+    return { log: [], replies: [], coworker: [], tries: 0, completed: false, completedAt: 0, extra: false, followup: "", stage: "open", waiting: "", error: "", draft: "", spoken: false, openingShown: false };
   }
 
   function coworkerLine(item, chat, index) { // what the coworker said just before reply number "index"
@@ -1028,8 +1028,9 @@
 
     function paint() {
       log.textContent = "";
-      if (item.practice) voiceBubble(chat.opening || (chat.opening = { who: item.practice.who, text: item.practice.line }));
-      else bubble("note", "There is no practice question for this phrase.");
+      if (!item.practice) bubble("note", "There is no practice question for this phrase.");
+      else if (chat.openingShown) voiceBubble(openingLine());
+      else bubble("note", item.practice.who + " is typing\u2026");
       chat.log.forEach(function (m) {
         if (m.kind === "ai") voiceBubble(m);
         else if (m.kind === "me" && m.voice) spokenBubble(m);
@@ -1061,13 +1062,14 @@
           var fresh = newChat();
           Object.keys(fresh).forEach(function (k) { chat[k] = fresh[k]; });
           chat.paint();
+          face.intro();
         }, true]]);
       }
       turnLabel.textContent = chat.completed ? "Completed" : "Reply " + Math.min(chat.tries + 1, MAX_TRIES) + " of " + MAX_TRIES;
       turnLabel.className = chat.completed ? "turn-label good" : "turn-label";
       var locked = chat.stage !== "open" || !item.practice;
       input.disabled = locked;
-      mic.disabled = !canRecord || locked || Boolean(chat.waiting);
+      mic.disabled = !canRecord || locked || Boolean(chat.waiting) || !chat.openingShown;
       // Text left after a failed send is shown in the keyboard view so it is not lost.
       var keyboard = !canRecord || typing || Boolean(chat.draft);
       mic.hidden = keyboard;
@@ -1084,6 +1086,24 @@
       log.scrollTop = log.scrollHeight;
     }
     chat.paint = paint; // a late answer repaints whatever is on screen for this phrase
+
+    function openingLine() {
+      var line = voiceLine(item.practice.line, ""); // cached, so it is generated only once
+      line.who = item.practice.who;
+      return line;
+    }
+    // First time on this side: the coworker "types" for a moment, then the question arrives and is read aloud.
+    face.intro = function () {
+      if (!item.practice || chat.openingShown) return;
+      unlockVoice(); // still inside the tap that flipped the card, which iPhones require
+      var turn = voiceTurn;
+      setTimeout(function () {
+        if (chat.openingShown) return;
+        chat.openingShown = true;
+        chat.paint();
+        if (turn === voiceTurn && face.isConnected) sayMessage(openingLine());
+      }, 900);
+    };
 
     input.addEventListener("input", function () { chat.draft = input.value; if (!input.value.trim()) chat.spoken = false; });
     input.addEventListener("keydown", function (e) {
@@ -1150,7 +1170,10 @@
     showSide();
     var item = player.deck.items[player.session.pos];
     track("phrase_flipped", { side: side, position: player.session.pos + 1, total: player.deck.items.length, source: player.deck.source });
-    if (side === "speak") markProgress(player.deck, "flipped", item, player.session.pos + 1);
+    if (side === "speak") {
+      markProgress(player.deck, "flipped", item, player.session.pos + 1);
+      cardHost.querySelector(".back").intro();
+    }
   }
 
   // method: "swipe", "button", "dot" or "key", so real swipes can be counted on their own.
@@ -1216,6 +1239,7 @@
     }
     cardHost.appendChild(foot);
     showSide();
+    if (session.side === "speak") cardHost.querySelector(".back").intro(); // came back to a card left on this side
     markProgress(deck, "seen", item, session.pos + 1);
   }
 
