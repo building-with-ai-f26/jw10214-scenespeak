@@ -145,6 +145,7 @@ The page references no JavaScript file of its own on the live site. The three Po
 
 - **New route `POST /api/speak`:** sends one line of text to OpenRouter and returns audio, with the same key (server only). Text is capped at 400 characters, JSON is required, and it has its own limit of 40 calls per IP per 10 minutes.
 - **Cost risk:** the route reads any short text aloud, not only the app's lines. One IP could spend roughly $0.20 per 10 minutes (estimate). The $2 monthly cap on the key remains the backstop.
-- **Microphone:** speech-to-text uses the browser's SpeechRecognition. The browser may send audio to its maker; the page says so. SceneSpeak's server never receives audio, and nothing is sent to the AI until the learner presses Send.
+- **Microphone:** hold to record, release to send (25 seconds at most). The recording goes to our server and on to Google through OpenRouter to be turned into text; the page says so. The server does not save or log the audio. The learner no longer reviews the words before they are sent.
+- **New route `POST /api/transcribe`:** accepts only WAV up to 900 KB as JSON, with its own limit of 40 calls per IP per 10 minutes.
 - **Session replay:** voice bubbles sit inside the already masked area. PostHog settings were not changed. Not yet confirmed on a recording.
-- **Checked locally with a fake AI:** validation (400, 415), the new limit (429), the browser-voice fallback, blocked and unsupported microphone. Not checked: a real microphone, a real phone.
+- **Checked locally with a fake AI:** validation (400, 413, 415), the new limits (429), the browser-voice fallback, blocked and unsupported microphone. Not checked: a real microphone, a real phone.

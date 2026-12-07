@@ -385,6 +385,39 @@
       .catch(browserVoice);
   }
 
+  // Turn a browser recording (webm or mp4) into a small 16 kHz mono WAV that the model can read.
+  function toWav(blob) {
+    return blob.arrayBuffer().then(function (buf) {
+      var ctx = new AudioCtx();
+      return new Promise(function (ok, no) { ctx.decodeAudioData(buf, ok, no); }).then(function (decoded) {
+        ctx.close();
+        var rate = 16000, step = decoded.sampleRate / rate, input = decoded.getChannelData(0);
+        var count = Math.min(Math.floor(input.length / step), rate * MAX_RECORD_SECONDS);
+        var view = new DataView(new ArrayBuffer(44 + count * 2)), peak = 0;
+        function word(at, text) { for (var i = 0; i < text.length; i++) view.setUint8(at + i, text.charCodeAt(i)); }
+        word(0, "RIFF"); view.setUint32(4, 36 + count * 2, true); word(8, "WAVEfmt ");
+        view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+        view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+        word(36, "data"); view.setUint32(40, count * 2, true);
+        for (var i = 0; i < count; i++) {
+          var v = Math.max(-1, Math.min(1, input[Math.floor(i * step)]));
+          peak = Math.max(peak, Math.abs(v));
+          view.setInt16(44 + i * 2, v * 32767, true);
+        }
+        return { blob: new Blob([view.buffer], { type: "audio/wav" }), seconds: count / rate, peak: peak };
+      });
+    });
+  }
+
+  function toBase64(blob) {
+    return new Promise(function (ok, no) {
+      var r = new FileReader();
+      r.onload = function () { ok(String(r.result).split(",")[1]); };
+      r.onerror = no;
+      r.readAsDataURL(blob);
+    });
+  }
+
   // ---- storage & helpers (no DOM) ----
   var KNOWN_KEY = "scenespeak.known";
   var BOOK_KEY = "scenespeak.phrasebook";
@@ -531,7 +564,9 @@
   // ---- phrase cards: one flip card per phrase (library paragraphs and your own text) ----
   var MAX_REPLY = 300;
   var MAX_SPEECH = 400; // the server rejects longer lines
-  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition; // speech to text, in the browser
+  var MAX_RECORD_SECONDS = 25;
+  var AudioCtx = window.AudioContext || window.webkitAudioContext;
+  var canRecord = Boolean(window.MediaRecorder && AudioCtx && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   var MAX_TRIES = 3;
   var SWIPE_PX = 60;
   var cardHost = document.getElementById("results-section"); // masked in session replays: replies appear here
@@ -592,12 +627,31 @@
     }).catch(function (err) { failed(chat, err); });
   }
 
-  function sendReply(deck, session, item, chat, position, reply) {
-    var spoken = chat.spoken; // dictated replies are answered out loud
+  // The voice bubble appears at once; its words arrive a moment later.
+  function sendVoice(deck, session, item, chat, position, wav) {
+    var message = { kind: "me", voice: true, text: "", audio: URL.createObjectURL(wav.blob), seconds: Math.max(1, Math.round(wav.seconds)) };
     var turnWhenSent = voiceTurn;
+    chat.waiting = "transcribe";
+    chat.error = "";
+    chat.log.push(message);
+    chat.paint();
+    toBase64(wav.blob).then(function (audio) { return postJson("/api/transcribe", { audio: audio }); }).then(function (heard) {
+      if (!heard.text) throw new Error("I did not hear any words. Hold the mic and try again.");
+      message.text = heard.text;
+      chat.spoken = true;
+      sendReply(deck, session, item, chat, position, heard.text, message, turnWhenSent);
+    }).catch(function (err) {
+      chat.log.pop();
+      failed(chat, err);
+    });
+  }
+
+  function sendReply(deck, session, item, chat, position, reply, voiceMessage, sentAt) {
+    var spoken = chat.spoken; // dictated replies are answered out loud
+    var turnWhenSent = voiceMessage ? sentAt : voiceTurn;
     chat.waiting = "turn";
     chat.error = "";
-    chat.log.push({ kind: "me", text: reply, voice: spoken });
+    if (!voiceMessage) chat.log.push({ kind: "me", text: reply, voice: spoken });
     chat.draft = "";
     chat.paint();
     postJson("/api/chat", { phrase: item.phrase, line: coworkerLine(item, chat, 0), replies: chat.replies.concat(reply), coworker: chat.coworker }).then(function (turn) {
@@ -772,7 +826,7 @@
     face.appendChild(log);
 
     var form = el("form", "reply");
-    var mic = iconButton("mic", "mic", Recognition ? "Hold to talk, or tap to start and stop" : "Voice input is not supported in this browser");
+    var mic = iconButton("mic", "mic", canRecord ? "Hold to talk, release to send" : "Voice messages are not supported in this browser");
     mic.title = mic.getAttribute("aria-label");
     var input = el("textarea");
     input.rows = 2;
@@ -786,67 +840,76 @@
     form.appendChild(input);
     form.appendChild(send);
     face.appendChild(form);
-    face.appendChild(el("p", "voice-note", Recognition
-      ? "Hold the mic to talk. Your browser may send the audio to its maker (such as Google or Apple) to turn it into text."
-      : "Voice input is not supported in this browser. Type your reply."));
+    face.appendChild(el("p", "voice-note", canRecord
+      ? "Hold the mic to talk, release to send, slide up to cancel. Your recording goes to an AI service (Google, through OpenRouter) to be turned into text."
+      : "Voice messages are not supported in this browser. Type your reply."));
 
-    // Push-to-talk. The words land in the box; nothing is sent until you press Send.
-    var rec = null, pressedAt = 0;
-    function endListening() {
-      if (!rec) return;
-      var r = rec;
-      r.stop(); // the last words still arrive, then onend runs
+    var take = null; // the recording in progress
+    function showRecording() {
+      if (!take || !take.recorder) return;
+      var seconds = Math.floor((Date.now() - take.started) / 1000);
+      input.value = "";
+      input.placeholder = take.cancel ? "Release to cancel" : "Recording " + seconds + "s \u00b7 release to send";
+      if (seconds >= MAX_RECORD_SECONDS) finishRecording(true);
     }
-    function dropListening() {
-      if (!rec) return;
-      var r = rec;
-      rec = null;
-      r.onresult = r.onerror = r.onend = null;
-      r.abort();
+    function finishRecording(send) {
+      var t = take;
+      if (!t) return;
+      take = null;
+      clearInterval(t.timer);
       mic.classList.remove("listening");
+      if (!t.recorder) return; // released before the microphone was ready
+      t.recorder.onstop = function () {
+        t.stream.getTracks().forEach(function (track) { track.stop(); });
+        if (!send || t.cancel) return chat.paint();
+        toWav(new Blob(t.chunks, { type: t.recorder.mimeType })).then(function (wav) {
+          if (chat.waiting || chat.stage !== "open") return;
+          if (wav.seconds < 0.6 || wav.peak < 0.02) {
+            chat.error = "I did not hear anything. Hold the mic while you talk.";
+            return chat.paint();
+          }
+          sendVoice(deck, session, item, chat, position, wav);
+        }).catch(function () { chat.error = "Could not read the recording. You can type your reply instead."; chat.paint(); });
+      };
+      t.recorder.stop();
     }
-    function startListening() {
-      if (!Recognition || input.disabled || chat.waiting) return;
+    function startRecording(y) {
+      if (!canRecord || input.disabled || chat.waiting || take) return;
       stopVoice();
       unlockVoice();
-      var before = chat.draft.trim();
-      var r = new Recognition();
-      r.lang = "en-US";
-      r.continuous = true;
-      r.interimResults = true;
-      r.onresult = function (e) {
-        var heard = Array.prototype.map.call(e.results, function (x) { return x[0].transcript.trim(); }).join(" ");
-        chat.draft = input.value = (before + " " + heard).trim().slice(0, MAX_REPLY);
-        chat.spoken = true;
-      };
-      r.onerror = function (e) {
-        if (e.error === "aborted") return;
-        chat.error = e.error === "not-allowed" || e.error === "service-not-allowed"
-          ? "The microphone is blocked. You can type your reply instead."
-          : e.error === "no-speech" ? "I did not hear anything. Try again." : "Voice input failed. You can type your reply instead.";
-        chat.paint();
-      };
-      r.onend = function () { rec = null; mic.classList.remove("listening"); };
-      try { r.start(); } catch (err) { return; }
-      rec = r;
-      stopDictation = dropListening;
+      var t = take = { y: y, chunks: [], cancel: false };
+      stopDictation = function () { finishRecording(false); };
       mic.classList.add("listening");
       if (chat.error) { chat.error = ""; chat.paint(); }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        if (take !== t) { // already released, usually because the permission box was open
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          chat.error = "Microphone is ready. Hold the mic while you talk.";
+          return chat.paint();
+        }
+        t.stream = stream;
+        t.recorder = new MediaRecorder(stream);
+        t.recorder.ondataavailable = function (e) { if (e.data.size) t.chunks.push(e.data); };
+        t.recorder.start();
+        t.started = Date.now();
+        t.timer = setInterval(showRecording, 200);
+        showRecording();
+      }).catch(function () {
+        finishRecording(false);
+        chat.error = "The microphone is blocked. You can type your reply instead.";
+        chat.paint();
+      });
     }
     mic.addEventListener("pointerdown", function (e) {
       e.preventDefault();
-      if (rec) { pressedAt = 0; return endListening(); }
-      pressedAt = Date.now();
-      startListening();
+      try { mic.setPointerCapture(e.pointerId); } catch (err) { /* keep going */ }
+      startRecording(e.clientY);
     });
-    ["pointerup", "pointercancel"].forEach(function (name) {
-      mic.addEventListener(name, function () {
-        if (pressedAt && Date.now() - pressedAt > 500) endListening(); // held: stop on release. A short tap keeps listening.
-        pressedAt = 0;
-      });
-    });
+    mic.addEventListener("pointermove", function (e) { if (take) { take.cancel = take.y - e.clientY > 60; showRecording(); } });
+    mic.addEventListener("pointerup", function () { finishRecording(true); });
+    mic.addEventListener("pointercancel", function () { finishRecording(false); });
     mic.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    mic.addEventListener("click", function (e) { if (e.detail === 0) { if (rec) endListening(); else startListening(); } }); // keyboard
+    mic.addEventListener("click", function (e) { if (e.detail === 0) { if (take) finishRecording(true); else startRecording(0); } }); // keyboard
 
     function bubble(kind, text, who) {
       var b = el("div", "bubble " + kind, who ? undefined : text);
@@ -856,6 +919,14 @@
       }
       log.appendChild(b);
       return b;
+    }
+
+    function keepPlace(message) { // playing a line should not jump the chat to the bottom
+      message.repaint = function () {
+        var top = log.scrollTop, atEnd = log.scrollHeight - top - log.clientHeight < 40;
+        paint();
+        if (!atEnd) log.scrollTop = top;
+      };
     }
 
     // The coworker's line: a play button for the voice, with the words underneath.
@@ -875,22 +946,29 @@
       row.appendChild(el("span", null, "AI voice"));
       b.appendChild(row);
       b.appendChild(el("div", null, message.text));
-      message.repaint = function () { // playing a line should not jump the chat to the bottom
-        var top = log.scrollTop, atEnd = log.scrollHeight - top - log.clientHeight < 40;
-        paint();
-        if (!atEnd) log.scrollTop = top;
-      };
+      keepPlace(message);
       log.appendChild(b);
     }
 
-    // The learner's dictated reply: a mic mark above the words.
-    function spokenBubble(text) {
+    // The learner's voice message: tap to hear yourself, with the words underneath.
+    function spokenBubble(message) {
       var b = el("div", "bubble me");
       var row = el("div", "voice-row");
-      row.appendChild(icon("mic"));
-      row.appendChild(el("span", null, "Voice"));
+      if (message.audio) {
+        var on = message.state === "playing";
+        var play = el("button", on ? "play on" : "play");
+        play.type = "button";
+        play.appendChild(icon("mic"));
+        play.appendChild(document.createTextNode((on ? "Stop" : "Play") + " " + message.seconds + "\u2033"));
+        play.addEventListener("click", function () { if (on) stopVoice(); else sayMessage(message); });
+        row.appendChild(play);
+        keepPlace(message);
+      } else {
+        row.appendChild(icon("mic"));
+        row.appendChild(el("span", null, "Voice"));
+      }
       b.appendChild(row);
-      b.appendChild(el("div", null, text));
+      b.appendChild(el("div", null, message.text || "Turning your voice into text\u2026"));
       log.appendChild(b);
     }
 
@@ -911,10 +989,10 @@
       else bubble("note", "There is no practice question for this phrase.");
       chat.log.forEach(function (m) {
         if (m.kind === "ai") voiceBubble(m);
-        else if (m.kind === "me" && m.voice) spokenBubble(m.text);
+        else if (m.kind === "me" && m.voice) spokenBubble(m);
         else bubble(m.kind, m.text, m.who);
       });
-      if (chat.waiting) bubble("note", chat.waiting === "turn" ? item.practice.who + " is typing\u2026" : "Preparing your summary\u2026");
+      if (chat.waiting && chat.waiting !== "transcribe") bubble("note", chat.waiting === "turn" ? item.practice.who + " is typing\u2026" : "Preparing your summary\u2026");
       if (chat.error) bubble("note", chat.error);
       if (chat.completed) bubble("success", "Completed in reply " + chat.completedAt + " of " + MAX_TRIES);
       if (chat.stage === "choice") {
@@ -946,7 +1024,7 @@
       turnLabel.className = chat.completed ? "turn-label good" : "turn-label";
       var locked = chat.stage !== "open" || !item.practice;
       input.disabled = locked;
-      mic.disabled = !Recognition || locked || Boolean(chat.waiting);
+      mic.disabled = !canRecord || locked || Boolean(chat.waiting);
       input.placeholder = !locked ? "Type your reply" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
       send.disabled = locked || Boolean(chat.waiting);
       if (input.value !== chat.draft) input.value = chat.draft;
@@ -963,7 +1041,7 @@
       var reply = input.value.trim();
       if (!item.practice || chat.waiting || chat.stage !== "open") return;
       if (!reply) { chat.error = "Type a reply first, then press Send."; chat.paint(); return; }
-      dropListening(); // so late words cannot refill the box
+      finishRecording(false);
       unlockVoice();
       sendReply(deck, session, item, chat, position, reply);
     });
