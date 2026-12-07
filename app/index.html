@@ -203,7 +203,8 @@
   .turn-label { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
   .turn-label.good { color: var(--good); }
   .goal { margin-top: 8px; background: #fff8d6; color: #5c4a00; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
-  .chat { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 10px; }
+  .goal[hidden] { display: none; }
+  .chat { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 10px; }
   .bubble { flex: none; max-width: 85%; align-self: flex-start; padding: 10px 12px; border-radius: 16px 16px 16px 4px; font-size: 15px; overflow-wrap: anywhere; }
   .bubble.ai { background: #f1f3f6; }
   .bubble.me { align-self: flex-end; background: #dbe7f6; border-radius: 16px 16px 4px 16px; }
@@ -848,7 +849,8 @@
     var turnLabel = el("span", "turn-label");
     title.appendChild(turnLabel);
     top.appendChild(title);
-    top.appendChild(el("div", "goal", "Goal: use the phrase within " + MAX_TRIES + " replies to complete it."));
+    var goal = el("div", "goal", "Goal: use the phrase within " + MAX_TRIES + " replies to complete it.");
+    top.appendChild(goal);
     face.appendChild(top);
 
     var log = el("div", "chat");
@@ -1083,7 +1085,11 @@
       input.placeholder = !locked ? "Type your reply" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
       send.disabled = locked || Boolean(chat.waiting);
       if (input.value !== chat.draft) input.value = chat.draft;
-      log.scrollTop = log.scrollHeight;
+      goal.hidden = chat.completed; // "Completed" is already shown, and the room is better used by the chat
+      // With the summary in, stop at the coworker's last reply so both are on screen; otherwise follow the newest line.
+      var replies = log.querySelectorAll(".bubble.ai");
+      if (chat.stage === "done" && replies.length) log.scrollTop = replies[replies.length - 1].offsetTop - 10;
+      else log.scrollTop = log.scrollHeight;
     }
     chat.paint = paint; // a late answer repaints whatever is on screen for this phrase
 
