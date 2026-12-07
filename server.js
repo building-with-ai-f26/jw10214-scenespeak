@@ -18,6 +18,7 @@ const MAX_PHRASES = 8;
 // The coworker's voice (text to speech through OpenRouter, same key). Billed by length, so the text is capped.
 const TTS_DEFAULT_MODEL = "google/gemini-3.8-flash-lite-tts";
 const TTS_DEFAULT_VOICE = "Kore";
+const TTS_YOU_VOICE = "Puck"; // the learner's side of a scene, so two people can be told apart (Gemini only)
 const MAX_SPEECH_CHARS = 400;
 const TTS_TIMEOUT_MS = 15 * 1000;
 // The learner's recording is turned into text by a model that can hear. The page records at most 25 seconds.
@@ -464,10 +465,11 @@ async function handleFeedback(req, res) {
 
 // One coworker line in, audio out. If this fails, the page falls back to the browser's own voice.
 async function handleSpeak(req, res) {
-  let text;
+  let text, you;
   try {
     const body = JSON.parse(await readBody(req));
     text = typeof body.text === "string" ? body.text.trim() : "";
+    you = body.speaker === "you"; // the page cannot pick any other voice
   } catch (e) {
     if (e.message === "too_big") return sendTooBig(res, "That line is too long to read aloud.");
     return send(res, 400, { error: "Could not read your request. Please try again." });
@@ -482,7 +484,7 @@ async function handleSpeak(req, res) {
       headers: { Authorization: "Bearer " + process.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: model,
-        voice: process.env.TTS_VOICE || TTS_DEFAULT_VOICE,
+        voice: you && model === TTS_DEFAULT_MODEL ? TTS_YOU_VOICE : process.env.TTS_VOICE || TTS_DEFAULT_VOICE,
         input: text,
         response_format: model.startsWith("google/") ? "wav" : "mp3", // Gemini does not return mp3
       }),
