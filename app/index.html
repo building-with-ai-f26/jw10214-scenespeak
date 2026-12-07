@@ -87,7 +87,6 @@
   }
   button.primary { background: var(--text); color: #fff; }
   button:disabled { cursor: not-allowed; opacity: 0.5; }
-  .soon { font-size: 12px; color: var(--muted); }
   .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
 
   #phrasebook ul { list-style: none; margin: 0; padding: 0; }
@@ -149,14 +148,14 @@
   .bottom-bar button { width: 100%; min-height: 52px; font-size: 17px; }
   /* ---- phrase card ---- */
   #results-section { margin: 0 auto; max-width: 480px; height: 100vh; height: 100dvh; min-height: 560px; display: flex; flex-direction: column; overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
-  .player-bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 6px 8px 0; }
+  .player-bar { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 6px 8px 0; }
   .back-link { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
   .counter { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 700; }
   .dots { display: flex; flex-wrap: wrap; justify-content: center; }
   button.dot { width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; }
   button.dot::after { content: ""; width: 7px; height: 7px; border-radius: 4px; background: #b8c3cf; }
   button.dot.now::after { width: 18px; background: var(--text); }
-  .stage { flex: 1; min-height: 0; margin: 8px 16px 0; perspective: 1400px; touch-action: pan-y; }
+  .stage { flex: 1; min-height: 0; margin: 8px 12px 10px; perspective: 1400px; touch-action: pan-y; }
   .stage.snap { transition: transform 0.2s ease-out; }
   .stage.enter-from-right { animation: slide-in-right 0.25s ease-out; }
   .stage.enter-from-left { animation: slide-in-left 0.25s ease-out; }
@@ -211,12 +210,10 @@
   .bubble.works { background: var(--good-bg); color: var(--good); }
   .bubble.tip { background: var(--tip-bg); color: var(--tip); }
   .bubble.idea { background: var(--card); border: 1px solid #c8d1dc; white-space: pre-line; }
-  .bubble.hint { align-self: center; max-width: 100%; background: var(--mark-soft, #fff6d1); border: 1px dashed #d9b84a; font-size: 14px; }
-  .chat-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex: none; }
-  .chat-actions button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--text); background: var(--card); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-  .chat-actions button.main { background: var(--text); color: #fff; }
+  .bubble.hint { max-width: 100%; padding: 0 12px; border-left: 2px solid #d9b84a; border-radius: 0; font-size: 13px; color: var(--muted); }
+  .chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
+  .chat-actions button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #c8d1dc; background: var(--card); color: var(--soft); font: inherit; font-size: 13px; cursor: pointer; }
   .bubble.note { align-self: center; color: var(--muted); text-align: center; font-size: 14px; }
-  .bubble.success { align-self: center; color: var(--good); font-weight: 700; font-size: 14px; }
   .reply { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 14px; border-top: 1px solid var(--line-light); }
   .reply textarea { flex: 1; min-width: 0; resize: none; border-radius: 18px; font-size: 16px; }
   .reply button { flex: 0 0 44px; height: 44px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; }
@@ -231,13 +228,15 @@
   .reply .mode { background: transparent; color: var(--text); }
   .reply [hidden], .voice-note[hidden] { display: none; }
   .voice-note { margin: 0; text-align: center; padding: 0 14px 8px; font-size: 12px; color: var(--muted); }
-  .voice-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
-  .bubble .play { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #c8d1dc; background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .voice-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-height: 28px; font-size: 13px; color: var(--muted); }
+  .bubble .play { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; margin-left: auto; padding: 0; border-radius: 50%; border: 1px solid #c8d1dc; background: var(--card); color: var(--text); cursor: pointer; }
+  .bubble .play::after { content: ""; position: absolute; inset: -8px; } /* easier to tap than it looks */
   .bubble .play.on { background: var(--text); color: #fff; }
-  #results-section .voice-row svg, .voice-row svg { width: 16px; height: 16px; flex: none; }
-  .player-foot { display: flex; justify-content: flex-end; padding: 2px 16px 6px; }
-  .hint-next { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; border: 0; background: none; font-size: 13px; font-weight: 400; color: var(--muted); }
-  button.hint-next { min-height: 40px; }
+  .bubble .play.loading { animation: voice-wait 1s ease-in-out infinite alternate; }
+  @keyframes voice-wait { to { opacity: 0.35; } }
+  #results-section .bubble .play svg, .bubble .play svg { width: 16px; height: 16px; }
+  .hint-next { display: inline-flex; align-items: center; justify-content: flex-end; text-decoration: none; min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 13px; font-weight: 400; color: var(--muted); }
+  button.hint-next { min-height: 44px; }
   #results-section svg { width: 22px; height: 22px; flex: none; }
   #results-section button.small svg, #results-section .phrase-row svg { width: 18px; height: 18px; }
   @media (prefers-reduced-motion: reduce) {
@@ -262,7 +261,7 @@
 
   <div id="view-feed">
     <h1 class="page-title">Tech chats &amp; meetings</h1>
-    <p class="page-sub">Learn it, then say it out loud.</p>
+    <p class="page-sub">See the scene. Say it right.</p>
     <p id="feed-status" class="status" role="status">Loading cards…</p>
     <div id="feed" class="feed"></div>
     <p class="credit">Short excerpts from Lenny's Podcast, for personal learning. Full episodes at <a href="https://www.lennyspodcast.com" target="_blank" rel="noopener">lennyspodcast.com</a>.</p>
@@ -272,15 +271,11 @@
   <div id="view-para" class="hidden"></div>
 
   <div id="view-text" class="hidden">
-  <h1 class="page-title">Your text</h1>
-  <p class="page-sub">See the scene. Say it right.</p>
+  <h1 class="page-title">Paste your text</h1>
   <section id="input-section">
-    <label for="source">Paste your reading, syllabus, slides, or transcript</label>
-    <textarea id="source" rows="14">Thanks for having me today. When I started as a product manager, I thought the job was about shipping features. It is not. Every quarter we ask which projects will really move the needle for our customers. Once we find a winner, we double down on it instead of spreading ourselves thin. Early on, go after the low-hanging fruit, the easy fixes that users notice right away. Before any launch, I make sure engineering, design, and sales are on the same page. If a decision stalls, we park it and circle back once we have more data. At the end of the day, product management is about solving real problems for real people.</textarea>
+    <textarea id="source" aria-label="Your text" rows="14">Thanks for having me today. When I started as a product manager, I thought the job was about shipping features. It is not. Every quarter we ask which projects will really move the needle for our customers. Once we find a winner, we double down on it instead of spreading ourselves thin. Early on, go after the low-hanging fruit, the easy fixes that users notice right away. Before any launch, I make sure engineering, design, and sales are on the same page. If a decision stalls, we park it and circle back once we have more data. At the end of the day, product management is about solving real problems for real people.</textarea>
     <div class="row">
       <button id="find" class="primary" type="button">Find key phrases</button>
-      <button id="upload" type="button" disabled>Upload PDF</button>
-      <span class="soon">Coming soon</span>
     </div>
     <p class="note">Your text is sent to an AI model to find phrases. Don’t paste private or confidential information. We also collect anonymous usage statistics.</p>
     <p id="status" class="status hidden" role="status" aria-live="polite"></p>
@@ -439,6 +434,21 @@
     memoryStore[key] = value;
     try { window.localStorage.setItem(key, value); } catch (e) { /* memory copy is enough */ }
   }
+  var ROUNDS_KEY = "scenespeak.rounds";
+  function loadRounds() {
+    var today = new Date().toDateString();
+    try {
+      var v = JSON.parse(storageGet(ROUNDS_KEY));
+      if (v && v.day === today && v.counts) return v;
+    } catch (e) { /* start again */ }
+    return { day: today, counts: {} };
+  }
+  function roundsToday(phrase) { return Number(loadRounds().counts["p:" + normPhrase(phrase)]) || 0; }
+  function countRound(phrase) {
+    var rounds = loadRounds();
+    rounds.counts["p:" + normPhrase(phrase)] = roundsToday(phrase) + 1;
+    storageSet(ROUNDS_KEY, JSON.stringify(rounds));
+  }
   function normPhrase(s) { return String(s).trim().toLowerCase().replace(/\s+/g, " "); }
   function readList(key) {
     try {
@@ -574,6 +584,7 @@
   var typing = false; // voice is the default; the learner can switch to the keyboard
   var canRecord = Boolean(window.MediaRecorder && AudioCtx && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   var MAX_TRIES = 3;
+  var MAX_ROUNDS_PER_DAY = 10; // conversations per phrase; counted in this browser only
   var SWIPE_PX = 60;
   var cardHost = document.getElementById("results-section"); // masked in session replays: replies appear here
   var textDeck = null; // phrases from the latest pasted text (kept in memory only)
@@ -594,9 +605,9 @@
   }
 
   // ---- Speak conversation: up to MAX_TRIES replies, hints after a miss, one summary at the end ----
-  // stage: "open" (waiting for a reply), "choice" (phrase used first time), "summary" (could not load it), "done".
+  // stage: "open" (waiting for a reply), "summary" (loading it, or it failed to load), "done".
   function newChat() {
-    return { log: [], replies: [], coworker: [], tries: 0, completed: false, completedAt: 0, extra: false, followup: "", stage: "open", waiting: "", error: "", draft: "", spoken: false, openingShown: false };
+    return { log: [], replies: [], coworker: [], tries: 0, completed: false, stage: "open", waiting: "", error: "", draft: "", spoken: false, openingShown: false };
   }
 
   function coworkerLine(item, chat, index) { // what the coworker said just before reply number "index"
@@ -624,10 +635,10 @@
     postJson("/api/feedback", { phrase: item.phrase, line: coworkerLine(item, chat, last), reply: chat.replies[last] }).then(function (fb) {
       chat.waiting = "";
       chat.stage = "done";
-      chat.log.push({ kind: "note", text: "Your summary" });
+      chat.log.push({ kind: "note summary-title", text: chat.completed ? "You used the phrase! Your summary" : "Your summary" }); // says why the chat ended
       if (fb.good) chat.log.push({ kind: "works", text: "\u2705 Good: " + fb.good });
       if (fb.fix) chat.log.push({ kind: "tip", text: "\u274c Fix: " + fb.fix });
-      if (fb.better) chat.log.push({ kind: "idea", text: "\ud83d\udca1 Could be better: \u201c" + fb.better + "\u201d" + (fb.tip ? "\n" + fb.tip : "") });
+      if (fb.better) chat.log.push({ kind: "idea", better: fb.better, tip: fb.tip });
       track("summary_shown", { completed: chat.completed, attempt: chat.tries, source: deck.source });
       chat.paint();
     }).catch(function (err) { failed(chat, err); });
@@ -670,19 +681,12 @@
       chat.spoken = false;
       if (spoken && turnWhenSent === voiceTurn) setTimeout(function () { sayMessage(answer); }, 0);
       track("feedback_checked", { ok: used, attempt: chat.tries, source: deck.source, input: spoken ? "voice" : "text" });
-      if (used && !chat.completed) {
+      if (chat.tries === 1) countRound(item.phrase);
+      if (used) {
         chat.completed = true;
-        chat.completedAt = chat.tries;
         completePhrase(deck, session, item, position, chat.tries);
+        return loadSummary(deck, item, chat);
       }
-      if (chat.extra) return loadSummary(deck, item, chat); // the optional extra round is one reply long
-      if (used && chat.tries === 1 && turn.followup) {
-        chat.followup = turn.followup;
-        chat.coworker.push(turn.reply.slice(0, MAX_REPLY));
-        chat.stage = "choice";
-        return chat.paint();
-      }
-      if (used) return loadSummary(deck, item, chat);
       if (chat.tries < MAX_TRIES) {
         chat.coworker.push(turn.reply.slice(0, MAX_REPLY));
         // Hint 1 comes from the card itself; hint 2 is the start of a sentence.
@@ -804,7 +808,8 @@
       var said = cut > -1 ? line.slice(cut + 2) : line;
       var mine = who === "You";
       var bubble = el("div", mine ? "turn mine" : "turn");
-      if (who) bubble.appendChild(el("div", "who", who));
+      // The scene has no job title for the learner's side, and a bare "You" reads as nobody; the right-hand bubble says it.
+      if (who && !mine) bubble.appendChild(el("div", "who", who));
       var words = el("div", "said");
       appendHighlighted(words, said, [item.phrase]);
       bubble.appendChild(words);
@@ -974,45 +979,44 @@
       };
     }
 
-    // The coworker's line: a play button for the voice, with the words underneath.
+    // Name on the left, a small play button on the right, so the voice takes no line of its own.
+    function voiceHead(message, who, canPlay) {
+      var head = el("div", "voice-head");
+      head.appendChild(el("span", "who", who));
+      if (message.seconds) head.appendChild(el("span", null, message.seconds + "\u2033"));
+      if (canPlay) {
+        var on = message.state === "playing";
+        var loading = message.state === "loading";
+        var play = iconButton(on ? "play on" : loading ? "play loading" : "play", "speaker",
+          loading ? "Loading voice" : on ? "Stop" : "Play voice",
+          function () { if (on) stopVoice(); else sayMessage(message); });
+        play.disabled = loading;
+        head.appendChild(play);
+        keepPlace(message);
+      }
+      return head;
+    }
+
+    // The coworker's line: the words, with a button to hear them.
     function voiceBubble(message) {
       var b = el("div", "bubble ai");
-      b.appendChild(el("div", "who", message.who));
-      var row = el("div", "voice-row");
-      var busy = message.state === "loading";
-      var on = message.state === "playing";
-      var play = el("button", on ? "play on" : "play");
-      play.type = "button";
-      play.disabled = busy;
-      play.appendChild(icon("speaker"));
-      play.appendChild(document.createTextNode(busy ? "Loading voice\u2026" : on ? "Stop" : "Play"));
-      play.addEventListener("click", function () { if (on) stopVoice(); else sayMessage(message); });
-      row.appendChild(play);
-      row.appendChild(el("span", null, "AI voice"));
-      b.appendChild(row);
+      b.appendChild(voiceHead(message, message.who, true));
       b.appendChild(el("div", null, message.text));
-      keepPlace(message);
+      log.appendChild(b);
+    }
+
+    // The suggested sentence: title and play button on one line, the sentence underneath.
+    function ideaBubble(m) {
+      var b = el("div", "bubble idea");
+      b.appendChild(voiceHead(voiceLine(m.better, "you"), "\ud83d\udca1 Could be better", true));
+      b.appendChild(el("div", null, "\u201c" + m.better + "\u201d" + (m.tip ? "\n" + m.tip : "")));
       log.appendChild(b);
     }
 
     // The learner's voice message: tap to hear yourself, with the words underneath.
     function spokenBubble(message) {
       var b = el("div", "bubble me");
-      var row = el("div", "voice-row");
-      if (message.audio) {
-        var on = message.state === "playing";
-        var play = el("button", on ? "play on" : "play");
-        play.type = "button";
-        play.appendChild(icon("mic"));
-        play.appendChild(document.createTextNode((on ? "Stop" : "Play") + " " + message.seconds + "\u2033"));
-        play.addEventListener("click", function () { if (on) stopVoice(); else sayMessage(message); });
-        row.appendChild(play);
-        keepPlace(message);
-      } else {
-        row.appendChild(icon("mic"));
-        row.appendChild(el("span", null, "Voice"));
-      }
-      b.appendChild(row);
+      b.appendChild(voiceHead(message, "You", !!message.audio));
       b.appendChild(el("div", null, message.text || "Turning your voice into text\u2026"));
       log.appendChild(b);
     }
@@ -1020,8 +1024,9 @@
     function actions(list) {
       var row = el("div", "chat-actions");
       list.forEach(function (a) {
-        var b = el("button", a[2] ? "main" : null, a[0]);
+        var b = el("button", null, a[0]);
         b.type = "button";
+        b.disabled = Boolean(a[2]);
         b.addEventListener("click", a[1]);
         row.appendChild(b);
       });
@@ -1037,41 +1042,27 @@
       else bubble("note", item.practice.who + " is typing\u2026");
       chat.log.forEach(function (m) {
         if (m.kind === "ai") voiceBubble(m);
+        else if (m.kind === "idea") ideaBubble(m);
         else if (m.kind === "me" && m.voice) spokenBubble(m);
         else bubble(m.kind, m.text, m.who);
       });
       if (chat.waiting && chat.waiting !== "transcribe") bubble("note", chat.waiting === "turn" ? item.practice.who + " is typing\u2026" : "Preparing your summary\u2026");
       if (chat.error) bubble("note", chat.error);
-      if (chat.completed) bubble("success", "Completed in reply " + chat.completedAt + " of " + MAX_TRIES);
-      if (chat.stage === "choice") {
-        actions([
-          ["See summary", function () { loadSummary(deck, item, chat); }, true],
-          ["Chat once more", function () {
-            chat.extra = true;
-            chat.stage = "open";
-            // The new question becomes part of the coworker's last turn, so the next reply answers it.
-            var last = chat.coworker.length - 1;
-            chat.coworker[last] = (chat.coworker[last] + " " + chat.followup).slice(-MAX_REPLY);
-            chat.log.push({ kind: "ai", who: item.practice.who, text: chat.followup });
-            var lastMine = chat.log.filter(function (m) { return m.kind === "me"; }).pop();
-            if (lastMine && lastMine.voice) { var asked = chat.log[chat.log.length - 1]; setTimeout(function () { sayMessage(asked); }, 0); }
-            track("chat_extra_round", { source: deck.source });
-            chat.paint();
-          }]
-        ]);
-      }
-      if (chat.stage === "summary" && !chat.waiting) actions([["See summary", function () { loadSummary(deck, item, chat); }, true]]);
-      if (chat.stage === "done" && !chat.completed) {
+      if (chat.stage === "summary" && !chat.waiting) actions([["See summary", function () { loadSummary(deck, item, chat); }]]);
+      var spent = roundsToday(item.phrase) >= MAX_ROUNDS_PER_DAY;
+      var noNewRound = spent && chat.tries === 0; // the last allowed round can still be finished
+      if (spent && (chat.stage === "done" || noNewRound)) bubble("note", "You\u2019ve practiced this a lot today. Come back tomorrow.");
+      if (chat.stage === "done") {
         actions([["Try again", function () {
           var fresh = newChat();
           Object.keys(fresh).forEach(function (k) { chat[k] = fresh[k]; });
           chat.paint();
           face.intro();
-        }, true]]);
+        }, spent]]);
       }
       turnLabel.textContent = chat.completed ? "Completed" : "Reply " + Math.min(chat.tries + 1, MAX_TRIES) + " of " + MAX_TRIES;
       turnLabel.className = chat.completed ? "turn-label good" : "turn-label";
-      var locked = chat.stage !== "open" || !item.practice;
+      var locked = chat.stage !== "open" || noNewRound || !item.practice;
       input.disabled = locked;
       mic.disabled = !canRecord || locked || Boolean(chat.waiting) || !chat.openingShown;
       // Text left after a failed send is shown in the keyboard view so it is not lost.
@@ -1083,13 +1074,13 @@
       mode.textContent = "";
       mode.appendChild(icon(keyboard ? "mic" : "keyboard"));
       mode.setAttribute("aria-label", keyboard ? "Switch to voice" : "Switch to keyboard");
-      if (!take) micLabel.textContent = chat.waiting ? "Sending\u2026" : !locked ? "Hold to talk" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
-      input.placeholder = !locked ? "Type your reply" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
+      if (!take) micLabel.textContent = chat.waiting ? "Sending\u2026" : !locked ? "Hold to talk" : noNewRound ? "Back tomorrow" : "Chat finished";
+      input.placeholder = !locked ? "Type your reply" : noNewRound ? "Back tomorrow" : "Chat finished";
       send.disabled = locked || Boolean(chat.waiting);
       if (input.value !== chat.draft) input.value = chat.draft;
       goal.hidden = chat.completed; // "Completed" is already shown, and the room is better used by the chat
-      // A new summary only peeks in at the bottom ("Your summary"); from then on the learner does the scrolling.
-      var title = Array.prototype.filter.call(log.querySelectorAll(".bubble.note"), function (n) { return n.textContent === "Your summary"; })[0];
+      // A new summary only peeks in at the bottom (its title); from then on the learner does the scrolling.
+      var title = log.querySelector(".summary-title");
       if (chat.stage !== "done" || !title) { peeked = false; log.scrollTop = log.scrollHeight; }
       else if (peeked) log.scrollTop = before;
       else { peeked = true; log.scrollTop = title.offsetTop - log.clientHeight + 90; }
@@ -1121,7 +1112,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var reply = input.value.trim();
-      if (!item.practice || chat.waiting || chat.stage !== "open") return;
+      if (!item.practice || chat.waiting || input.disabled) return;
       if (!reply) { chat.error = "Type a reply first, then press Send."; chat.paint(); return; }
       finishRecording(false);
       unlockVoice();
@@ -1147,15 +1138,18 @@
   // A phrase was used correctly in Speak. Library progress is stored, so "first_time" survives a reload.
   function completePhrase(deck, session, item, position, attempt) {
     var done = deck.source === "library" ? (loadProgress()[deck.id] || {}).done || [] : [];
-    var firstTime = done.indexOf(normPhrase(item.phrase)) === -1;
+    var phraseKey = normPhrase(item.phrase);
+    session.done = session.done || {}; // outlives "Try again", which clears the chat
+    var firstTime = done.indexOf(phraseKey) === -1 && !session.done[phraseKey];
+    session.done[phraseKey] = true;
     var count = deck.items.filter(function (x) {
       var key = normPhrase(x.phrase);
-      return done.indexOf(key) > -1 || key === normPhrase(item.phrase) || (session.chats[key] || {}).completed;
+      return done.indexOf(key) > -1 || session.done[key];
     }).length;
     track("phrase_completed", { position: position, total: deck.items.length, attempt: attempt, completed_count: count, first_time: firstTime, source: deck.source });
     markProgress(deck, "done", item, position);
     // Library paragraphs are reported by markProgress. Pasted text has no stored progress, so check it here.
-    if (deck.source === "text" && count === deck.items.length) {
+    if (deck.source === "text" && firstTime && count === deck.items.length) {
       track("paragraph_completed", { phrase_count: count, source: "text" });
     }
   }
@@ -1223,6 +1217,16 @@
     });
     middle.appendChild(dots);
     bar.appendChild(middle);
+    if (session.pos < total - 1) {
+      var next = el("button", "hint-next", "Next \u203a");
+      next.type = "button";
+      next.addEventListener("click", function () { goTo(session.pos + 1, "button"); });
+      bar.appendChild(next);
+    } else {
+      var done = el("a", "hint-next", "Done");
+      done.href = deck.backHref;
+      bar.appendChild(done);
+    }
     cardHost.appendChild(bar);
 
     var stage = el("div", "stage" + (enterFrom ? " enter-from-" + enterFrom : ""));
@@ -1235,18 +1239,6 @@
     cardHost.appendChild(stage);
     attachGestures(stage);
 
-    var foot = el("div", "player-foot");
-    if (session.pos < total - 1) {
-      var next = el("button", "hint-next", "Swipe for next ›");
-      next.type = "button";
-      next.addEventListener("click", function () { goTo(session.pos + 1, "button"); });
-      foot.appendChild(next);
-    } else {
-      var done = el("a", "hint-next", "Done");
-      done.href = deck.backHref;
-      foot.appendChild(done);
-    }
-    cardHost.appendChild(foot);
     showSide();
     if (session.side === "speak") cardHost.querySelector(".back").intro(); // came back to a card left on this side
     markProgress(deck, "seen", item, session.pos + 1);
@@ -1267,11 +1259,12 @@
 
   // Swipe left/right for next/previous phrase. A tap on empty space on the front flips the card.
   function attachGestures(stage) {
-    var startX = 0, startY = 0, id = null, dragging = false;
+    var startX = 0, startY = 0, id = null, dragging = false, busy = false;
     stage.addEventListener("pointerdown", function (e) {
       id = null;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.target.closest("textarea, button, input, a")) return;
+      busy = document.activeElement && document.activeElement.tagName === "TEXTAREA"; // this tap only closes the keyboard
       id = e.pointerId; startX = e.clientX; startY = e.clientY; dragging = false;
     });
     stage.addEventListener("pointermove", function (e) {
@@ -1296,8 +1289,9 @@
         var target = player.session.pos + (dx < 0 ? 1 : -1);
         if (Math.abs(dx) > SWIPE_PX && target >= 0 && target < player.deck.items.length) goTo(target, "swipe");
         else { stage.classList.add("snap"); stage.style.transform = ""; } // not far enough, or no more cards
-      } else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && player.session.side === "learn" && !String(window.getSelection())) {
-        setSide("speak");
+      } else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && !String(window.getSelection())) {
+        if (player.session.side === "learn") setSide("speak");
+        else if (!busy && !e.target.closest(".bubble, .chat-actions, .reply, .voice-note")) setSide("learn");
       }
     }
     stage.addEventListener("pointerup", release);
