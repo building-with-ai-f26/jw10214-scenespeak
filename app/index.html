@@ -635,7 +635,7 @@
     postJson("/api/feedback", { phrase: item.phrase, line: coworkerLine(item, chat, last), reply: chat.replies[last] }).then(function (fb) {
       chat.waiting = "";
       chat.stage = "done";
-      chat.log.push({ kind: "note", text: "Your summary" });
+      chat.log.push({ kind: "note summary-title", text: chat.completed ? "You used the phrase! Your summary" : "Your summary" }); // says why the chat ended
       if (fb.good) chat.log.push({ kind: "works", text: "\u2705 Good: " + fb.good });
       if (fb.fix) chat.log.push({ kind: "tip", text: "\u274c Fix: " + fb.fix });
       if (fb.better) chat.log.push({ kind: "idea", better: fb.better, tip: fb.tip });
@@ -1079,8 +1079,8 @@
       send.disabled = locked || Boolean(chat.waiting);
       if (input.value !== chat.draft) input.value = chat.draft;
       goal.hidden = chat.completed; // "Completed" is already shown, and the room is better used by the chat
-      // A new summary only peeks in at the bottom ("Your summary"); from then on the learner does the scrolling.
-      var title = Array.prototype.filter.call(log.querySelectorAll(".bubble.note"), function (n) { return n.textContent === "Your summary"; })[0];
+      // A new summary only peeks in at the bottom (its title); from then on the learner does the scrolling.
+      var title = log.querySelector(".summary-title");
       if (chat.stage !== "done" || !title) { peeked = false; log.scrollTop = log.scrollHeight; }
       else if (peeked) log.scrollTop = before;
       else { peeked = true; log.scrollTop = title.offsetTop - log.clientHeight + 90; }
