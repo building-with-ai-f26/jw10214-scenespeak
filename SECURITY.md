@@ -140,3 +140,13 @@ Downloaded what https://scenespeak-svse.onrender.com serves to a browser and sea
 
 The page references no JavaScript file of its own on the live site. The three PostHog files are the script the page loads, plus the settings and replay files for it; other files PostHog might load later were not searched. This searched for the six patterns above and that one key, so any other secret in a different format would not be found.
 
+
+## Voice in Speak (2026-12-06, `voice` branch, not yet live)
+
+- **New route `POST /api/speak`:** sends one line of text to OpenRouter and returns audio, with the same key (server only). Text is capped at 400 characters, JSON is required, and it has its own limit of 40 calls per IP per 10 minutes.
+- **Learn page:** the phrase speaker and the scene's Listen button use the same route (a scene is three calls). The page can only ask for one of two fixed voices.
+- **Cost risk:** the route reads any short text aloud, not only the app's lines. One IP could spend roughly $0.20 per 10 minutes (estimate). The $2 monthly cap on the key remains the backstop.
+- **Microphone:** hold to record, release to send (25 seconds at most). The recording goes to our server and on to Google through OpenRouter to be turned into text; a line at the bottom of the feed says so. The server does not save or log the audio. The learner no longer reviews the words before they are sent.
+- **New route `POST /api/transcribe`:** accepts only WAV up to 900 KB as JSON, with its own limit of 40 calls per IP per 10 minutes.
+- **Session replay:** voice bubbles sit inside the already masked area. PostHog settings were not changed. Not yet confirmed on a recording.
+- **Checked locally with a fake AI:** validation (400, 413, 415), the new limits (429), the browser-voice fallback, blocked and unsupported microphone. Not checked: a real microphone, a real phone.
