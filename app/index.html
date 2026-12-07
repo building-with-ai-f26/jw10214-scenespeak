@@ -87,7 +87,6 @@
   }
   button.primary { background: var(--text); color: #fff; }
   button:disabled { cursor: not-allowed; opacity: 0.5; }
-  .soon { font-size: 12px; color: var(--muted); }
   .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
 
   #phrasebook ul { list-style: none; margin: 0; padding: 0; }
@@ -149,14 +148,14 @@
   .bottom-bar button { width: 100%; min-height: 52px; font-size: 17px; }
   /* ---- phrase card ---- */
   #results-section { margin: 0 auto; max-width: 480px; height: 100vh; height: 100dvh; min-height: 560px; display: flex; flex-direction: column; overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
-  .player-bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 6px 8px 0; }
+  .player-bar { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 6px 8px 0; }
   .back-link { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
   .counter { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 700; }
   .dots { display: flex; flex-wrap: wrap; justify-content: center; }
   button.dot { width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; }
   button.dot::after { content: ""; width: 7px; height: 7px; border-radius: 4px; background: #b8c3cf; }
   button.dot.now::after { width: 18px; background: var(--text); }
-  .stage { flex: 1; min-height: 0; margin: 8px 16px 0; perspective: 1400px; touch-action: pan-y; }
+  .stage { flex: 1; min-height: 0; margin: 8px 12px 10px; perspective: 1400px; touch-action: pan-y; }
   .stage.snap { transition: transform 0.2s ease-out; }
   .stage.enter-from-right { animation: slide-in-right 0.25s ease-out; }
   .stage.enter-from-left { animation: slide-in-left 0.25s ease-out; }
@@ -235,9 +234,8 @@
   .bubble .play { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #c8d1dc; background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
   .bubble .play.on { background: var(--text); color: #fff; }
   #results-section .voice-row svg, .voice-row svg { width: 16px; height: 16px; flex: none; }
-  .player-foot { display: flex; justify-content: flex-end; padding: 2px 16px 6px; }
-  .hint-next { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; border: 0; background: none; font-size: 13px; font-weight: 400; color: var(--muted); }
-  button.hint-next { min-height: 40px; }
+  .hint-next { display: inline-flex; align-items: center; justify-content: flex-end; text-decoration: none; min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 13px; font-weight: 400; color: var(--muted); }
+  button.hint-next { min-height: 44px; }
   #results-section svg { width: 22px; height: 22px; flex: none; }
   #results-section button.small svg, #results-section .phrase-row svg { width: 18px; height: 18px; }
   @media (prefers-reduced-motion: reduce) {
@@ -262,7 +260,7 @@
 
   <div id="view-feed">
     <h1 class="page-title">Tech chats &amp; meetings</h1>
-    <p class="page-sub">Learn it, then say it out loud.</p>
+    <p class="page-sub">See the scene. Say it right.</p>
     <p id="feed-status" class="status" role="status">Loading cards…</p>
     <div id="feed" class="feed"></div>
     <p class="credit">Short excerpts from Lenny's Podcast, for personal learning. Full episodes at <a href="https://www.lennyspodcast.com" target="_blank" rel="noopener">lennyspodcast.com</a>.</p>
@@ -272,15 +270,11 @@
   <div id="view-para" class="hidden"></div>
 
   <div id="view-text" class="hidden">
-  <h1 class="page-title">Your text</h1>
-  <p class="page-sub">See the scene. Say it right.</p>
+  <h1 class="page-title">Paste your text</h1>
   <section id="input-section">
-    <label for="source">Paste your reading, syllabus, slides, or transcript</label>
-    <textarea id="source" rows="14">Thanks for having me today. When I started as a product manager, I thought the job was about shipping features. It is not. Every quarter we ask which projects will really move the needle for our customers. Once we find a winner, we double down on it instead of spreading ourselves thin. Early on, go after the low-hanging fruit, the easy fixes that users notice right away. Before any launch, I make sure engineering, design, and sales are on the same page. If a decision stalls, we park it and circle back once we have more data. At the end of the day, product management is about solving real problems for real people.</textarea>
+    <textarea id="source" aria-label="Your text" rows="14">Thanks for having me today. When I started as a product manager, I thought the job was about shipping features. It is not. Every quarter we ask which projects will really move the needle for our customers. Once we find a winner, we double down on it instead of spreading ourselves thin. Early on, go after the low-hanging fruit, the easy fixes that users notice right away. Before any launch, I make sure engineering, design, and sales are on the same page. If a decision stalls, we park it and circle back once we have more data. At the end of the day, product management is about solving real problems for real people.</textarea>
     <div class="row">
       <button id="find" class="primary" type="button">Find key phrases</button>
-      <button id="upload" type="button" disabled>Upload PDF</button>
-      <span class="soon">Coming soon</span>
     </div>
     <p class="note">Your text is sent to an AI model to find phrases. Don’t paste private or confidential information. We also collect anonymous usage statistics.</p>
     <p id="status" class="status hidden" role="status" aria-live="polite"></p>
@@ -1223,6 +1217,16 @@
     });
     middle.appendChild(dots);
     bar.appendChild(middle);
+    if (session.pos < total - 1) {
+      var next = el("button", "hint-next", "Next \u203a");
+      next.type = "button";
+      next.addEventListener("click", function () { goTo(session.pos + 1, "button"); });
+      bar.appendChild(next);
+    } else {
+      var done = el("a", "hint-next", "Done");
+      done.href = deck.backHref;
+      bar.appendChild(done);
+    }
     cardHost.appendChild(bar);
 
     var stage = el("div", "stage" + (enterFrom ? " enter-from-" + enterFrom : ""));
@@ -1235,18 +1239,6 @@
     cardHost.appendChild(stage);
     attachGestures(stage);
 
-    var foot = el("div", "player-foot");
-    if (session.pos < total - 1) {
-      var next = el("button", "hint-next", "Swipe for next ›");
-      next.type = "button";
-      next.addEventListener("click", function () { goTo(session.pos + 1, "button"); });
-      foot.appendChild(next);
-    } else {
-      var done = el("a", "hint-next", "Done");
-      done.href = deck.backHref;
-      foot.appendChild(done);
-    }
-    cardHost.appendChild(foot);
     showSide();
     if (session.side === "speak") cardHost.querySelector(".back").intro(); // came back to a card left on this side
     markProgress(deck, "seen", item, session.pos + 1);
@@ -1267,11 +1259,12 @@
 
   // Swipe left/right for next/previous phrase. A tap on empty space on the front flips the card.
   function attachGestures(stage) {
-    var startX = 0, startY = 0, id = null, dragging = false;
+    var startX = 0, startY = 0, id = null, dragging = false, busy = false;
     stage.addEventListener("pointerdown", function (e) {
       id = null;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.target.closest("textarea, button, input, a")) return;
+      busy = document.activeElement && document.activeElement.tagName === "TEXTAREA"; // this tap only closes the keyboard
       id = e.pointerId; startX = e.clientX; startY = e.clientY; dragging = false;
     });
     stage.addEventListener("pointermove", function (e) {
@@ -1296,8 +1289,9 @@
         var target = player.session.pos + (dx < 0 ? 1 : -1);
         if (Math.abs(dx) > SWIPE_PX && target >= 0 && target < player.deck.items.length) goTo(target, "swipe");
         else { stage.classList.add("snap"); stage.style.transform = ""; } // not far enough, or no more cards
-      } else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && player.session.side === "learn" && !String(window.getSelection())) {
-        setSide("speak");
+      } else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && !String(window.getSelection())) {
+        if (player.session.side === "learn") setSide("speak");
+        else if (!busy && !e.target.closest(".bubble, .chat-actions, .reply, .voice-note")) setSide("learn");
       }
     }
     stage.addEventListener("pointerup", release);
