@@ -230,10 +230,13 @@
   .reply .mode { background: transparent; color: var(--text); }
   .reply [hidden], .voice-note[hidden] { display: none; }
   .voice-note { margin: 0; text-align: center; padding: 0 14px 8px; font-size: 12px; color: var(--muted); }
-  .voice-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
-  .bubble .play { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #c8d1dc; background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .voice-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-height: 28px; font-size: 13px; color: var(--muted); }
+  .bubble .play { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; margin-left: auto; padding: 0; border-radius: 50%; border: 1px solid #c8d1dc; background: var(--card); color: var(--text); cursor: pointer; }
+  .bubble .play::after { content: ""; position: absolute; inset: -8px; } /* easier to tap than it looks */
   .bubble .play.on { background: var(--text); color: #fff; }
-  #results-section .voice-row svg, .voice-row svg { width: 16px; height: 16px; flex: none; }
+  .bubble .play.loading { animation: voice-wait 1s ease-in-out infinite alternate; }
+  @keyframes voice-wait { to { opacity: 0.35; } }
+  #results-section .bubble .play svg, .bubble .play svg { width: 16px; height: 16px; }
   .hint-next { display: inline-flex; align-items: center; justify-content: flex-end; text-decoration: none; min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: 13px; font-weight: 400; color: var(--muted); }
   button.hint-next { min-height: 44px; }
   #results-section svg { width: 22px; height: 22px; flex: none; }
@@ -968,45 +971,36 @@
       };
     }
 
-    // The coworker's line: a play button for the voice, with the words underneath.
+    // Name on the left, a small play button on the right, so the voice takes no line of its own.
+    function voiceHead(message, who, canPlay) {
+      var head = el("div", "voice-head");
+      head.appendChild(el("span", "who", who));
+      if (message.seconds) head.appendChild(el("span", null, message.seconds + "\u2033"));
+      if (canPlay) {
+        var on = message.state === "playing";
+        var loading = message.state === "loading";
+        var play = iconButton(on ? "play on" : loading ? "play loading" : "play", "speaker",
+          loading ? "Loading voice" : on ? "Stop" : "Play voice",
+          function () { if (on) stopVoice(); else sayMessage(message); });
+        play.disabled = loading;
+        head.appendChild(play);
+        keepPlace(message);
+      }
+      return head;
+    }
+
+    // The coworker's line: the words, with a button to hear them.
     function voiceBubble(message) {
       var b = el("div", "bubble ai");
-      b.appendChild(el("div", "who", message.who));
-      var row = el("div", "voice-row");
-      var busy = message.state === "loading";
-      var on = message.state === "playing";
-      var play = el("button", on ? "play on" : "play");
-      play.type = "button";
-      play.disabled = busy;
-      play.appendChild(icon("speaker"));
-      play.appendChild(document.createTextNode(busy ? "Loading voice\u2026" : on ? "Stop" : "Play"));
-      play.addEventListener("click", function () { if (on) stopVoice(); else sayMessage(message); });
-      row.appendChild(play);
-      row.appendChild(el("span", null, "AI voice"));
-      b.appendChild(row);
+      b.appendChild(voiceHead(message, message.who, true));
       b.appendChild(el("div", null, message.text));
-      keepPlace(message);
       log.appendChild(b);
     }
 
     // The learner's voice message: tap to hear yourself, with the words underneath.
     function spokenBubble(message) {
       var b = el("div", "bubble me");
-      var row = el("div", "voice-row");
-      if (message.audio) {
-        var on = message.state === "playing";
-        var play = el("button", on ? "play on" : "play");
-        play.type = "button";
-        play.appendChild(icon("mic"));
-        play.appendChild(document.createTextNode((on ? "Stop" : "Play") + " " + message.seconds + "\u2033"));
-        play.addEventListener("click", function () { if (on) stopVoice(); else sayMessage(message); });
-        row.appendChild(play);
-        keepPlace(message);
-      } else {
-        row.appendChild(icon("mic"));
-        row.appendChild(el("span", null, "Voice"));
-      }
-      b.appendChild(row);
+      b.appendChild(voiceHead(message, "You", !!message.audio));
       b.appendChild(el("div", null, message.text || "Turning your voice into text\u2026"));
       log.appendChild(b);
     }
