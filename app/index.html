@@ -436,6 +436,21 @@
     memoryStore[key] = value;
     try { window.localStorage.setItem(key, value); } catch (e) { /* memory copy is enough */ }
   }
+  var ROUNDS_KEY = "scenespeak.rounds";
+  function loadRounds() {
+    var today = new Date().toDateString();
+    try {
+      var v = JSON.parse(storageGet(ROUNDS_KEY));
+      if (v && v.day === today && v.counts) return v;
+    } catch (e) { /* start again */ }
+    return { day: today, counts: {} };
+  }
+  function roundsToday(phrase) { return Number(loadRounds().counts["p:" + normPhrase(phrase)]) || 0; }
+  function countRound(phrase) {
+    var rounds = loadRounds();
+    rounds.counts["p:" + normPhrase(phrase)] = roundsToday(phrase) + 1;
+    storageSet(ROUNDS_KEY, JSON.stringify(rounds));
+  }
   function normPhrase(s) { return String(s).trim().toLowerCase().replace(/\s+/g, " "); }
   function readList(key) {
     try {
@@ -571,6 +586,7 @@
   var typing = false; // voice is the default; the learner can switch to the keyboard
   var canRecord = Boolean(window.MediaRecorder && AudioCtx && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   var MAX_TRIES = 3;
+  var MAX_ROUNDS_PER_DAY = 10; // conversations per phrase; counted in this browser only
   var SWIPE_PX = 60;
   var cardHost = document.getElementById("results-section"); // masked in session replays: replies appear here
   var textDeck = null; // phrases from the latest pasted text (kept in memory only)
@@ -591,9 +607,9 @@
   }
 
   // ---- Speak conversation: up to MAX_TRIES replies, hints after a miss, one summary at the end ----
-  // stage: "open" (waiting for a reply), "choice" (phrase used first time), "summary" (could not load it), "done".
+  // stage: "open" (waiting for a reply), "summary" (loading it, or it failed to load), "done".
   function newChat() {
-    return { log: [], replies: [], coworker: [], tries: 0, completed: false, completedAt: 0, extra: false, followup: "", stage: "open", waiting: "", error: "", draft: "", spoken: false, openingShown: false };
+    return { log: [], replies: [], coworker: [], tries: 0, completed: false, stage: "open", waiting: "", error: "", draft: "", spoken: false, openingShown: false };
   }
 
   function coworkerLine(item, chat, index) { // what the coworker said just before reply number "index"
@@ -624,7 +640,7 @@
       chat.log.push({ kind: "note", text: "Your summary" });
       if (fb.good) chat.log.push({ kind: "works", text: "\u2705 Good: " + fb.good });
       if (fb.fix) chat.log.push({ kind: "tip", text: "\u274c Fix: " + fb.fix });
-      if (fb.better) chat.log.push({ kind: "idea", text: "\ud83d\udca1 Could be better: \u201c" + fb.better + "\u201d" + (fb.tip ? "\n" + fb.tip : "") });
+      if (fb.better) chat.log.push({ kind: "idea", better: fb.better, tip: fb.tip });
       track("summary_shown", { completed: chat.completed, attempt: chat.tries, source: deck.source });
       chat.paint();
     }).catch(function (err) { failed(chat, err); });
@@ -667,19 +683,13 @@
       chat.spoken = false;
       if (spoken && turnWhenSent === voiceTurn) setTimeout(function () { sayMessage(answer); }, 0);
       track("feedback_checked", { ok: used, attempt: chat.tries, source: deck.source, input: spoken ? "voice" : "text" });
-      if (used && !chat.completed) {
+      if (chat.tries === 1) countRound(item.phrase);
+      if (used) {
         chat.completed = true;
-        chat.completedAt = chat.tries;
+        chat.log.push({ kind: "success", text: "Completed in reply " + chat.tries + " of " + MAX_TRIES });
         completePhrase(deck, session, item, position, chat.tries);
+        return loadSummary(deck, item, chat);
       }
-      if (chat.extra) return loadSummary(deck, item, chat); // the optional extra round is one reply long
-      if (used && chat.tries === 1 && turn.followup) {
-        chat.followup = turn.followup;
-        chat.coworker.push(turn.reply.slice(0, MAX_REPLY));
-        chat.stage = "choice";
-        return chat.paint();
-      }
-      if (used) return loadSummary(deck, item, chat);
       if (chat.tries < MAX_TRIES) {
         chat.coworker.push(turn.reply.slice(0, MAX_REPLY));
         // Hint 1 comes from the card itself; hint 2 is the start of a sentence.
@@ -997,6 +1007,14 @@
       log.appendChild(b);
     }
 
+    // The suggested sentence: title and play button on one line, the sentence underneath.
+    function ideaBubble(m) {
+      var b = el("div", "bubble idea");
+      b.appendChild(voiceHead(voiceLine(m.better, "you"), "\ud83d\udca1 Could be better", true));
+      b.appendChild(el("div", null, "\u201c" + m.better + "\u201d" + (m.tip ? "\n" + m.tip : "")));
+      log.appendChild(b);
+    }
+
     // The learner's voice message: tap to hear yourself, with the words underneath.
     function spokenBubble(message) {
       var b = el("div", "bubble me");
@@ -1010,6 +1028,7 @@
       list.forEach(function (a) {
         var b = el("button", a[2] ? "main" : null, a[0]);
         b.type = "button";
+        b.disabled = Boolean(a[3]);
         b.addEventListener("click", a[1]);
         row.appendChild(b);
       });
@@ -1025,41 +1044,27 @@
       else bubble("note", item.practice.who + " is typing\u2026");
       chat.log.forEach(function (m) {
         if (m.kind === "ai") voiceBubble(m);
+        else if (m.kind === "idea") ideaBubble(m);
         else if (m.kind === "me" && m.voice) spokenBubble(m);
         else bubble(m.kind, m.text, m.who);
       });
       if (chat.waiting && chat.waiting !== "transcribe") bubble("note", chat.waiting === "turn" ? item.practice.who + " is typing\u2026" : "Preparing your summary\u2026");
       if (chat.error) bubble("note", chat.error);
-      if (chat.completed) bubble("success", "Completed in reply " + chat.completedAt + " of " + MAX_TRIES);
-      if (chat.stage === "choice") {
-        actions([
-          ["See summary", function () { loadSummary(deck, item, chat); }, true],
-          ["Chat once more", function () {
-            chat.extra = true;
-            chat.stage = "open";
-            // The new question becomes part of the coworker's last turn, so the next reply answers it.
-            var last = chat.coworker.length - 1;
-            chat.coworker[last] = (chat.coworker[last] + " " + chat.followup).slice(-MAX_REPLY);
-            chat.log.push({ kind: "ai", who: item.practice.who, text: chat.followup });
-            var lastMine = chat.log.filter(function (m) { return m.kind === "me"; }).pop();
-            if (lastMine && lastMine.voice) { var asked = chat.log[chat.log.length - 1]; setTimeout(function () { sayMessage(asked); }, 0); }
-            track("chat_extra_round", { source: deck.source });
-            chat.paint();
-          }]
-        ]);
-      }
       if (chat.stage === "summary" && !chat.waiting) actions([["See summary", function () { loadSummary(deck, item, chat); }, true]]);
-      if (chat.stage === "done" && !chat.completed) {
+      var spent = roundsToday(item.phrase) >= MAX_ROUNDS_PER_DAY;
+      var noNewRound = spent && chat.tries === 0; // the last allowed round can still be finished
+      if (spent && (chat.stage === "done" || noNewRound)) bubble("note", "You\u2019ve practiced this a lot today. Come back tomorrow.");
+      if (chat.stage === "done") {
         actions([["Try again", function () {
           var fresh = newChat();
           Object.keys(fresh).forEach(function (k) { chat[k] = fresh[k]; });
           chat.paint();
           face.intro();
-        }, true]]);
+        }, true, spent]]);
       }
       turnLabel.textContent = chat.completed ? "Completed" : "Reply " + Math.min(chat.tries + 1, MAX_TRIES) + " of " + MAX_TRIES;
       turnLabel.className = chat.completed ? "turn-label good" : "turn-label";
-      var locked = chat.stage !== "open" || !item.practice;
+      var locked = chat.stage !== "open" || noNewRound || !item.practice;
       input.disabled = locked;
       mic.disabled = !canRecord || locked || Boolean(chat.waiting) || !chat.openingShown;
       // Text left after a failed send is shown in the keyboard view so it is not lost.
@@ -1071,8 +1076,8 @@
       mode.textContent = "";
       mode.appendChild(icon(keyboard ? "mic" : "keyboard"));
       mode.setAttribute("aria-label", keyboard ? "Switch to voice" : "Switch to keyboard");
-      if (!take) micLabel.textContent = chat.waiting ? "Sending\u2026" : !locked ? "Hold to talk" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
-      input.placeholder = !locked ? "Type your reply" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
+      if (!take) micLabel.textContent = chat.waiting ? "Sending\u2026" : !locked ? "Hold to talk" : noNewRound ? "Back tomorrow" : "Chat finished";
+      input.placeholder = !locked ? "Type your reply" : noNewRound ? "Back tomorrow" : "Chat finished";
       send.disabled = locked || Boolean(chat.waiting);
       if (input.value !== chat.draft) input.value = chat.draft;
       goal.hidden = chat.completed; // "Completed" is already shown, and the room is better used by the chat
@@ -1109,7 +1114,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var reply = input.value.trim();
-      if (!item.practice || chat.waiting || chat.stage !== "open") return;
+      if (!item.practice || chat.waiting || input.disabled) return;
       if (!reply) { chat.error = "Type a reply first, then press Send."; chat.paint(); return; }
       finishRecording(false);
       unlockVoice();
@@ -1135,15 +1140,18 @@
   // A phrase was used correctly in Speak. Library progress is stored, so "first_time" survives a reload.
   function completePhrase(deck, session, item, position, attempt) {
     var done = deck.source === "library" ? (loadProgress()[deck.id] || {}).done || [] : [];
-    var firstTime = done.indexOf(normPhrase(item.phrase)) === -1;
+    var phraseKey = normPhrase(item.phrase);
+    session.done = session.done || {}; // outlives "Try again", which clears the chat
+    var firstTime = done.indexOf(phraseKey) === -1 && !session.done[phraseKey];
+    session.done[phraseKey] = true;
     var count = deck.items.filter(function (x) {
       var key = normPhrase(x.phrase);
-      return done.indexOf(key) > -1 || key === normPhrase(item.phrase) || (session.chats[key] || {}).completed;
+      return done.indexOf(key) > -1 || session.done[key];
     }).length;
     track("phrase_completed", { position: position, total: deck.items.length, attempt: attempt, completed_count: count, first_time: firstTime, source: deck.source });
     markProgress(deck, "done", item, position);
     // Library paragraphs are reported by markProgress. Pasted text has no stored progress, so check it here.
-    if (deck.source === "text" && count === deck.items.length) {
+    if (deck.source === "text" && firstTime && count === deck.items.length) {
       track("paragraph_completed", { phrase_count: count, source: "text" });
     }
   }
