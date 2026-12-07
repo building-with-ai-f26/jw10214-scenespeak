@@ -214,7 +214,6 @@
   .chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
   .chat-actions button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #c8d1dc; background: var(--card); color: var(--soft); font: inherit; font-size: 13px; cursor: pointer; }
   .bubble.note { align-self: center; color: var(--muted); text-align: center; font-size: 14px; }
-  .bubble.success { align-self: center; color: var(--good); font-weight: 700; font-size: 14px; }
   .reply { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 14px; border-top: 1px solid var(--line-light); }
   .reply textarea { flex: 1; min-width: 0; resize: none; border-radius: 18px; font-size: 16px; }
   .reply button { flex: 0 0 44px; height: 44px; padding: 0; border: 0; display: flex; align-items: center; justify-content: center; }
@@ -685,7 +684,6 @@
       if (chat.tries === 1) countRound(item.phrase);
       if (used) {
         chat.completed = true;
-        chat.log.push({ kind: "success", text: "Completed in reply " + chat.tries + " of " + MAX_TRIES });
         completePhrase(deck, session, item, position, chat.tries);
         return loadSummary(deck, item, chat);
       }
