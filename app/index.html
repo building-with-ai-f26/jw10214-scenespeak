@@ -210,10 +210,9 @@
   .bubble.works { background: var(--good-bg); color: var(--good); }
   .bubble.tip { background: var(--tip-bg); color: var(--tip); }
   .bubble.idea { background: var(--card); border: 1px solid #c8d1dc; white-space: pre-line; }
-  .bubble.hint { align-self: center; max-width: 100%; background: var(--mark-soft, #fff6d1); border: 1px dashed #d9b84a; font-size: 14px; }
-  .chat-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex: none; }
-  .chat-actions button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--text); background: var(--card); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-  .chat-actions button.main { background: var(--text); color: #fff; }
+  .bubble.hint { max-width: 100%; padding: 0 12px; border-left: 2px solid #d9b84a; border-radius: 0; font-size: 13px; color: var(--muted); }
+  .chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
+  .chat-actions button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #c8d1dc; background: var(--card); color: var(--soft); font: inherit; font-size: 13px; cursor: pointer; }
   .bubble.note { align-self: center; color: var(--muted); text-align: center; font-size: 14px; }
   .bubble.success { align-self: center; color: var(--good); font-weight: 700; font-size: 14px; }
   .reply { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 14px; border-top: 1px solid var(--line-light); }
@@ -1026,9 +1025,9 @@
     function actions(list) {
       var row = el("div", "chat-actions");
       list.forEach(function (a) {
-        var b = el("button", a[2] ? "main" : null, a[0]);
+        var b = el("button", null, a[0]);
         b.type = "button";
-        b.disabled = Boolean(a[3]);
+        b.disabled = Boolean(a[2]);
         b.addEventListener("click", a[1]);
         row.appendChild(b);
       });
@@ -1050,7 +1049,7 @@
       });
       if (chat.waiting && chat.waiting !== "transcribe") bubble("note", chat.waiting === "turn" ? item.practice.who + " is typing\u2026" : "Preparing your summary\u2026");
       if (chat.error) bubble("note", chat.error);
-      if (chat.stage === "summary" && !chat.waiting) actions([["See summary", function () { loadSummary(deck, item, chat); }, true]]);
+      if (chat.stage === "summary" && !chat.waiting) actions([["See summary", function () { loadSummary(deck, item, chat); }]]);
       var spent = roundsToday(item.phrase) >= MAX_ROUNDS_PER_DAY;
       var noNewRound = spent && chat.tries === 0; // the last allowed round can still be finished
       if (spent && (chat.stage === "done" || noNewRound)) bubble("note", "You\u2019ve practiced this a lot today. Come back tomorrow.");
@@ -1060,7 +1059,7 @@
           Object.keys(fresh).forEach(function (k) { chat[k] = fresh[k]; });
           chat.paint();
           face.intro();
-        }, true, spent]]);
+        }, spent]]);
       }
       turnLabel.textContent = chat.completed ? "Completed" : "Reply " + Math.min(chat.tries + 1, MAX_TRIES) + " of " + MAX_TRIES;
       turnLabel.className = chat.completed ? "turn-label good" : "turn-label";
