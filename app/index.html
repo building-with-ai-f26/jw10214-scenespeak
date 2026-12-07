@@ -55,7 +55,8 @@
   main.full { padding: 0; }
   a { color: var(--text); }
   button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
-  .app-header { padding: 14px 0 6px; font-size: 22px; font-weight: 700; }
+  .app-header { display: none; } /* the name will return as an app logo */
+  #view-feed, #view-text, #view-book { padding-top: 20px; }
   .page-title { margin: 0; font-size: 24px; line-height: 1.2; }
   .page-sub { margin: 2px 0 0; color: var(--soft); font-size: 15px; }
   section { margin-top: 20px; }
@@ -102,18 +103,18 @@
   .status.error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca; border-radius: 6px; padding: 10px 12px; }
   button.link { border: none; background: none; padding: 0; color: var(--text); text-decoration: underline; font-size: 14px; }
   /* ---- feed ---- */
-  .feed { display: flex; flex-direction: column; gap: 20px; margin-top: 16px; }
+  .feed { display: flex; flex-direction: column; gap: 28px; margin-top: 22px; }
   .feed-card { position: relative; background: var(--card); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 0 #b8c3cf; }
-  .feed-top { position: relative; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .feed-top { position: relative; padding: 24px 26px 30px; display: flex; flex-direction: column; gap: 22px; overflow: hidden; }
   .feed-top::after { content: "\201D"; position: absolute; right: 12px; top: -6px; font: 700 110px/1 Georgia, serif; color: rgba(27, 36, 48, 0.08); pointer-events: none; }
   .source { font-size: 13px; color: var(--soft); }
-  .key-line { margin: 0; font-size: 22px; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .key-line { margin: 0; font-size: 21px; line-height: 1.65; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .tint-0 { background: #e3edfa; }
   .tint-1 { background: #e2f3ea; }
   .tint-2 { background: #fbeee0; }
   .tint-3 { background: #ece9fa; }
   mark { background: linear-gradient(transparent 14%, var(--mark) 14%, var(--mark) 86%, transparent 86%); color: var(--text); font-weight: 700; padding: 0 2px; }
-  .feed-bottom { padding: 16px 18px 18px; }
+  .feed-bottom { padding: 22px 26px 26px; }
   .feed-title { margin: 0; font-size: 17px; line-height: 1.3; }
   .meta { font-size: 14px; color: var(--muted); margin-top: 4px; }
   .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 14px; font-size: 12px; color: var(--soft); }
@@ -125,7 +126,7 @@
   #open-cards { width: 100%; margin-top: 16px; }
   #open-cards.hidden { display: none; }
   .pill { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; background: var(--text); color: #fff; border-radius: 999px; text-decoration: none; font-weight: 700; }
-  .feed-card .pill { margin-top: 14px; }
+  .feed-card .pill { margin-top: 22px; }
   .feed-card .pill::after { content: ""; position: absolute; inset: 0; } /* the whole card opens the paragraph */
   .credit { font-size: 13px; color: var(--muted); margin: 20px 0 0; }
   /* ---- paragraph page ---- */
@@ -174,13 +175,15 @@
   button.plain { flex: 0 0 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; }
   .phrase-row { display: flex; align-items: center; gap: 4px; margin-top: 18px; }
   .phrase { margin: 0; font-size: 28px; line-height: 1.15; overflow-wrap: anywhere; }
-  .meaning { margin: 6px 0 0; font-size: 17px; color: var(--soft); }
+  .meaning { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
   .label { font-size: 14px; color: var(--muted); }
-  .quote-box { margin-top: 16px; padding: 10px 12px; border-radius: 12px; background: #f4f6f9; }
-  .sentence { margin: 2px 0 0; font-size: 15px; color: var(--soft); }
-  .dialogue { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+  .quote-box { margin-top: 20px; }
+  .quote-box .label { font-size: 12px; }
+  .sentence { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+  .dialogue { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line-light); display: flex; flex-direction: column; gap: 12px; }
   .dialogue-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .dialogue-head .label { font-weight: 700; }
+  .dialogue-head .label { font-size: 16px; font-weight: 700; color: var(--text); }
+  .scene-type { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
   button.small { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1.5px solid var(--line); font-size: 14px; }
   .turn { max-width: 85%; align-self: flex-start; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: #f1f3f6; border: 2px solid transparent; }
   .turn.mine { align-self: flex-end; background: #dbe7f6; border-radius: 16px 16px 4px 16px; }
@@ -226,7 +229,7 @@
   .reply .mic.hold.listening { color: #fff; border-color: #c0392b; }
   .reply .mode { background: transparent; color: var(--text); }
   .reply [hidden], .voice-note[hidden] { display: none; }
-  .voice-note { margin: 0; padding: 0 14px 6px; font-size: 12px; color: var(--muted); }
+  .voice-note { margin: 0; text-align: center; padding: 0 14px 8px; font-size: 12px; color: var(--muted); }
   .voice-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
   .bubble .play { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #c8d1dc; background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
   .bubble .play.on { background: var(--text); color: #fff; }
@@ -262,6 +265,7 @@
     <p id="feed-status" class="status" role="status">Loading cards…</p>
     <div id="feed" class="feed"></div>
     <p class="credit">Short excerpts from Lenny's Podcast, for personal learning. Full episodes at <a href="https://www.lennyspodcast.com" target="_blank" rel="noopener">lennyspodcast.com</a>.</p>
+    <p class="credit">Voice replies are processed by AI (Google, through OpenRouter).</p>
   </div>
 
   <div id="view-para" class="hidden"></div>
@@ -775,7 +779,9 @@
     // The scene as a chat: the other person on the left, you on the right.
     var scene = el("div", "dialogue");
     var sceneHead = el("div", "dialogue-head");
-    sceneHead.appendChild(el("span", "label", "At work \u00b7 " + (item.sceneType || "Work chat")));
+    var sceneTitle = el("span", "label", "Example conversation");
+    sceneTitle.appendChild(el("span", "scene-type", item.sceneType || "Work chat"));
+    sceneHead.appendChild(sceneTitle);
     var listen = el("button", "small");
     listen.type = "button";
     var listenLabel = el("span", null, "Listen");
@@ -877,7 +883,7 @@
     form.appendChild(send);
     face.appendChild(form);
     var voiceNote = el("p", "voice-note", canRecord
-      ? "Release to send, slide up to cancel. Your recording goes to an AI service (Google, through OpenRouter) to be turned into text."
+      ? "Release to send, slide up to cancel."
       : "Voice messages are not supported in this browser. Type your reply.");
     face.appendChild(voiceNote);
 
@@ -1067,7 +1073,7 @@
       mic.hidden = keyboard;
       input.hidden = send.hidden = !keyboard;
       mode.hidden = !canRecord;
-      voiceNote.hidden = canRecord && keyboard;
+      voiceNote.hidden = canRecord && (keyboard || locked);
       mode.textContent = "";
       mode.appendChild(icon(keyboard ? "mic" : "keyboard"));
       mode.setAttribute("aria-label", keyboard ? "Switch to voice" : "Switch to keyboard");
