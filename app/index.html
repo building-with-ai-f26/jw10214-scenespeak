@@ -810,7 +810,8 @@
       var said = cut > -1 ? line.slice(cut + 2) : line;
       var mine = who === "You";
       var bubble = el("div", mine ? "turn mine" : "turn");
-      if (who) bubble.appendChild(el("div", "who", who));
+      // The scene has no job title for the learner's side, and a bare "You" reads as nobody; the right-hand bubble says it.
+      if (who && !mine) bubble.appendChild(el("div", "who", who));
       var words = el("div", "said");
       appendHighlighted(words, said, [item.phrase]);
       bubble.appendChild(words);
