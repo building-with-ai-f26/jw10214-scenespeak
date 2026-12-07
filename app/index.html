@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SceneSpeak</title>
+<!-- "Add to Home Screen": icon, name, and opening without the browser bars -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/icon-192.png?v=3">
+<link rel="apple-touch-icon" href="/icons/icon-180.png?v=3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SceneSpeak">
+<meta name="theme-color" content="#e6ebf0">
 <!-- PostHog analytics (US Cloud). The phc_ project token is public by design. -->
 <script>
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags on onFeatureFlags onSessionId identify setPersonProperties group resetGroups reset get_distinct_id get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -55,7 +62,9 @@
   main.full { padding: 0; }
   a { color: var(--text); }
   button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
-  .app-header { display: none; } /* the name will return as an app logo */
+  .app-header { display: none; } /* the logo beside the feed title stands in for the name */
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { flex: none; width: 48px; height: 48px; border-radius: 14px; border-bottom: 2px solid #c8d1dc; } /* sits like a small card */
   #view-feed, #view-text, #view-book { padding-top: 20px; }
   .page-title { margin: 0; font-size: 24px; line-height: 1.2; }
   .page-sub { margin: 2px 0 0; color: var(--soft); font-size: 15px; }
@@ -260,8 +269,13 @@
   <header id="app-header" class="app-header">SceneSpeak</header>
 
   <div id="view-feed">
-    <h1 class="page-title">Tech chats &amp; meetings</h1>
-    <p class="page-sub">See the scene. Say it right.</p>
+    <div class="brand">
+      <img src="/icons/icon-192.png?v=3" alt="SceneSpeak" width="48" height="48">
+      <div>
+        <h1 class="page-title">Tech chats &amp; meetings</h1>
+        <p class="page-sub">See the scene. Say it right.</p>
+      </div>
+    </div>
     <p id="feed-status" class="status" role="status">Loading cards…</p>
     <div id="feed" class="feed"></div>
     <p class="credit">Short excerpts from Lenny's Podcast, for personal learning. Full episodes at <a href="https://www.lennyspodcast.com" target="_blank" rel="noopener">lennyspodcast.com</a>.</p>
