@@ -62,7 +62,9 @@
   main.full { padding: 0; }
   a { color: var(--text); }
   button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
-  .app-header { display: none; } /* the name will return as an app logo */
+  .app-header { display: none; } /* the logo beside the feed title stands in for the name */
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { flex: none; width: 48px; height: 48px; border-radius: 12px; }
   #view-feed, #view-text, #view-book { padding-top: 20px; }
   .page-title { margin: 0; font-size: 24px; line-height: 1.2; }
   .page-sub { margin: 2px 0 0; color: var(--soft); font-size: 15px; }
@@ -267,8 +269,13 @@
   <header id="app-header" class="app-header">SceneSpeak</header>
 
   <div id="view-feed">
-    <h1 class="page-title">Tech chats &amp; meetings</h1>
-    <p class="page-sub">See the scene. Say it right.</p>
+    <div class="brand">
+      <img src="/icons/icon-192.png" alt="SceneSpeak" width="48" height="48">
+      <div>
+        <h1 class="page-title">Tech chats &amp; meetings</h1>
+        <p class="page-sub">See the scene. Say it right.</p>
+      </div>
+    </div>
     <p id="feed-status" class="status" role="status">Loading cards…</p>
     <div id="feed" class="feed"></div>
     <p class="credit">Short excerpts from Lenny's Podcast, for personal learning. Full episodes at <a href="https://www.lennyspodcast.com" target="_blank" rel="noopener">lennyspodcast.com</a>.</p>
