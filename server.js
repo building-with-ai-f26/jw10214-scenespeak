@@ -15,6 +15,11 @@ const MAX_REPLY_CHARS = 300;
 const MAX_CHAT_REPLIES = 3; // learner replies per conversation
 const CHAT_MAX_TOKENS = 400; // one coworker turn is short
 const MAX_PHRASES = 8;
+// The coworker's voice (text to speech through OpenRouter, same key). Billed by length, so the text is capped.
+const TTS_DEFAULT_MODEL = "google/gemini-3.8-flash-lite-tts";
+const TTS_DEFAULT_VOICE = "Kore";
+const MAX_SPEECH_CHARS = 400;
+const TTS_TIMEOUT_MS = 15 * 1000;
 const MAX_BODY_BYTES = 200 * 1024;
 // Fallback prices (USD per token) used only if OpenRouter does not return a cost.
 const PRICE_IN = 0.10 / 1e6;
@@ -23,7 +28,7 @@ const PRICE_OUT = 0.40 / 1e6;
 // Per-IP rate limit (in memory, resets on restart). Each endpoint has its own counter.
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 // "/api/feedback" counts Speak calls: coworker turns (/api/chat) and summaries share it.
-const RATE_LIMITS = { "/api/phrases": 20, "/api/feedback": 40 };
+const RATE_LIMITS = { "/api/phrases": 20, "/api/feedback": 40, "/api/speak": 40 };
 const RATE_MESSAGE = "You're going a little fast. Please wait a few minutes and try again.";
 const hits = new Map(); // "route|ip" -> { count, resetAt }
 
@@ -454,6 +459,47 @@ async function handleFeedback(req, res) {
   }
 }
 
+// One coworker line in, audio out. If this fails, the page falls back to the browser's own voice.
+async function handleSpeak(req, res) {
+  let text;
+  try {
+    const body = JSON.parse(await readBody(req));
+    text = typeof body.text === "string" ? body.text.trim() : "";
+  } catch (e) {
+    if (e.message === "too_big") return sendTooBig(res, "That line is too long to read aloud.");
+    return send(res, 400, { error: "Could not read your request. Please try again." });
+  }
+  if (!text || text.length > MAX_SPEECH_CHARS) return send(res, 400, { error: "Could not read that line aloud." });
+  if (!process.env.OPENROUTER_API_KEY) return send(res, 500, { error: "The server is missing its API key. Add OPENROUTER_API_KEY to .env and restart." });
+
+  try {
+    const model = process.env.TTS_MODEL || TTS_DEFAULT_MODEL;
+    const r = await fetch("https://openrouter.ai/api/v1/audio/speech", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: model,
+        voice: process.env.TTS_VOICE || TTS_DEFAULT_VOICE,
+        input: text,
+        response_format: model.startsWith("google/") ? "wav" : "mp3", // Gemini does not return mp3
+      }),
+      signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
+    });
+    const type = r.headers.get("content-type") || "";
+    if (!r.ok || !type.startsWith("audio/")) {
+      console.error("[speech] OpenRouter error", r.status, (await r.text()).slice(0, 200));
+      return send(res, 502, { error: "The voice is not available right now." });
+    }
+    const audio = Buffer.from(await r.arrayBuffer());
+    console.log("[speech] chars: " + text.length + " | audio bytes: " + audio.length);
+    res.writeHead(200, Object.assign({ "Content-Type": type, "Content-Length": audio.length, "Cache-Control": "no-store" }, SECURITY_HEADERS));
+    res.end(audio);
+  } catch (e) {
+    console.error("[speech] failed:", e.message);
+    send(res, 502, { error: "The voice is not available right now." });
+  }
+}
+
 // API guard: rate limit first (cheapest), then require JSON so a cross-site form or text/plain POST cannot spend credit.
 function guardApi(req, res, route) {
   if (rateLimited(req, res, route)) return false;
@@ -469,6 +515,7 @@ const server = http.createServer((req, res) => {
   if (req.method === "POST" && url === "/api/phrases") return guardApi(req, res, url) && handlePhrases(req, res);
   if (req.method === "POST" && url === "/api/feedback") return guardApi(req, res, url) && handleFeedback(req, res);
   if (req.method === "POST" && url === "/api/chat") return guardApi(req, res, "/api/feedback") && handleChat(req, res);
+  if (req.method === "POST" && url === "/api/speak") return guardApi(req, res, url) && handleSpeak(req, res);
   if (req.method === "GET" && (url === "/" || url === "/index.html")) {
     return fs.readFile(path.join(__dirname, "app", "index.html"), (err, html) => {
       if (err) { res.writeHead(500); return res.end("Could not load app/index.html"); }
