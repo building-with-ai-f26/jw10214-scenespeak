@@ -220,6 +220,10 @@
   .reply .mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .reply .mic.listening { background: #c0392b; color: #fff; }
   .reply .mic:disabled { opacity: 0.4; }
+  .reply .mic.hold { flex: 1; min-width: 0; gap: 8px; border-radius: 22px; border: 1px solid #c8d1dc; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; }
+  .reply .mic.hold.listening { color: #fff; border-color: #c0392b; }
+  .reply .mode { background: transparent; color: var(--text); }
+  .reply [hidden], .voice-note[hidden] { display: none; }
   .voice-note { margin: 0; padding: 0 14px 6px; font-size: 12px; color: var(--muted); }
   .voice-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
   .bubble .play { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #c8d1dc; background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
@@ -303,6 +307,7 @@
 <template id="icon-bookmark"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"></path></svg></template>
 <template id="icon-flip"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"></path><path d="M18 3v4h-4M6 21v-4h4"></path></svg></template>
 <template id="icon-mic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></template>
+<template id="icon-keyboard"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12.5h.01M18 12.5h.01M8 16h8"/></svg></template>
 <template id="icon-send"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></template>
 <template id="icon-close"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></template>
 
@@ -566,6 +571,7 @@
   var MAX_SPEECH = 400; // the server rejects longer lines
   var MAX_RECORD_SECONDS = 25;
   var AudioCtx = window.AudioContext || window.webkitAudioContext;
+  var typing = false; // voice is the default; the learner can switch to the keyboard
   var canRecord = Boolean(window.MediaRecorder && AudioCtx && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   var MAX_TRIES = 3;
   var SWIPE_PX = 60;
@@ -826,8 +832,19 @@
     face.appendChild(log);
 
     var form = el("form", "reply");
-    var mic = iconButton("mic", "mic", canRecord ? "Hold to talk, release to send" : "Voice messages are not supported in this browser");
-    mic.title = mic.getAttribute("aria-label");
+    var mode = iconButton("mode", "keyboard", "Switch to keyboard", function () {
+      typing = !typing;
+      if (!typing) chat.draft = ""; // back to voice: drop the half-typed text
+      chat.spoken = false;
+      chat.error = "";
+      chat.paint();
+      if (typing) input.focus();
+    });
+    var mic = el("button", "mic hold"); // the wide "hold to talk" bar
+    mic.type = "button";
+    mic.appendChild(icon("mic"));
+    var micLabel = el("span", null, "Hold to talk");
+    mic.appendChild(micLabel);
     var input = el("textarea");
     input.rows = 2;
     input.maxLength = MAX_REPLY;
@@ -836,20 +853,21 @@
     input.value = chat.draft;
     var send = iconButton("send", "send", "Send");
     send.type = "submit";
+    form.appendChild(mode);
     form.appendChild(mic);
     form.appendChild(input);
     form.appendChild(send);
     face.appendChild(form);
-    face.appendChild(el("p", "voice-note", canRecord
-      ? "Hold the mic to talk, release to send, slide up to cancel. Your recording goes to an AI service (Google, through OpenRouter) to be turned into text."
-      : "Voice messages are not supported in this browser. Type your reply."));
+    var voiceNote = el("p", "voice-note", canRecord
+      ? "Release to send, slide up to cancel. Your recording goes to an AI service (Google, through OpenRouter) to be turned into text."
+      : "Voice messages are not supported in this browser. Type your reply.");
+    face.appendChild(voiceNote);
 
     var take = null; // the recording in progress
     function showRecording() {
       if (!take || !take.recorder) return;
       var seconds = Math.floor((Date.now() - take.started) / 1000);
-      input.value = "";
-      input.placeholder = take.cancel ? "Release to cancel" : "Recording " + seconds + "s \u00b7 release to send";
+      micLabel.textContent = take.cancel ? "Release to cancel" : "Recording " + seconds + "s \u00b7 release to send";
       if (seconds >= MAX_RECORD_SECONDS) finishRecording(true);
     }
     function finishRecording(send) {
@@ -859,6 +877,7 @@
       clearInterval(t.timer);
       mic.classList.remove("listening");
       if (!t.recorder) return; // released before the microphone was ready
+      micLabel.textContent = send && !t.cancel ? "Sending\u2026" : "Hold to talk";
       t.recorder.onstop = function () {
         t.stream.getTracks().forEach(function (track) { track.stop(); });
         if (!send || t.cancel) return chat.paint();
@@ -874,7 +893,7 @@
       t.recorder.stop();
     }
     function startRecording(y) {
-      if (!canRecord || input.disabled || chat.waiting || take) return;
+      if (!canRecord || mic.disabled || chat.waiting || take) return;
       stopVoice();
       unlockVoice();
       var t = take = { y: y, chunks: [], cancel: false };
@@ -896,7 +915,7 @@
         showRecording();
       }).catch(function () {
         finishRecording(false);
-        chat.error = "The microphone is blocked. You can type your reply instead.";
+        chat.error = "The microphone is blocked. Tap the keyboard to type instead.";
         chat.paint();
       });
     }
@@ -1025,6 +1044,16 @@
       var locked = chat.stage !== "open" || !item.practice;
       input.disabled = locked;
       mic.disabled = !canRecord || locked || Boolean(chat.waiting);
+      // Text left after a failed send is shown in the keyboard view so it is not lost.
+      var keyboard = !canRecord || typing || Boolean(chat.draft);
+      mic.hidden = keyboard;
+      input.hidden = send.hidden = !keyboard;
+      mode.hidden = !canRecord;
+      voiceNote.hidden = canRecord && keyboard;
+      mode.textContent = "";
+      mode.appendChild(icon(keyboard ? "mic" : "keyboard"));
+      mode.setAttribute("aria-label", keyboard ? "Switch to voice" : "Switch to keyboard");
+      if (!take) micLabel.textContent = chat.waiting ? "Sending\u2026" : !locked ? "Hold to talk" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
       input.placeholder = !locked ? "Type your reply" : chat.stage === "choice" ? "Choose an option above" : "Chat finished";
       send.disabled = locked || Boolean(chat.waiting);
       if (input.value !== chat.draft) input.value = chat.draft;
