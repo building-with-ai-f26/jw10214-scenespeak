@@ -1,44 +1,31 @@
-# Sponsor Memo — Invest, Maintain, or Sunset
+# Sponsor Memo: SceneSpeak — CONTINUE
 
-Keep the finished memo to **one page**. Publish it here, link it from your Product Page, and submit in Icerynk.
+**Product:** SceneSpeak ([live app](https://scenespeak-svse.onrender.com) · [Product Page](https://building-with-ai-f26.github.io/jw10214-scenespeak/)) · **Builder:** Jiaping Wang
 
-**Due:** Monday, Dec 14, 2026 at noon, New York time  
-**Product:** [Project Name] ([Live URL](#))  
-**Builder:** [Your Name]
+## 1. My call: Continue, as a 30-day pilot with real users
+A practice costs ~1 cent; what's unproven is whether outside learners come back.
 
----
+**Usage (PostHog, Dec 7–14):** 14 active users (10 new), 34 sessions, mostly Demo Day and my own tests.
 
-## 1. Executive Call: `[INVEST / MAINTAIN / SUNSET]`
-*In 2–3 sentences, state your recommendation to a sponsor and the primary evidence behind your call.*
+## 2. What I realistically need
+**AI, parsed out:** voice to text, coworker reply, Good / Fix / Better summary, read-aloud; turn limits and hints are code. **Model:** Gemini 3.8 Flash (6/6 in my test; Flash Lite 1/6, Haiku 4/6).
 
----
+| Item | Cost | Type |
+|---|---|---|
+| Render Starter (no sleeping) | $7/mo | Fixed |
+| Claude plan upgrade ($19 → $99) | $80/mo | Fixed |
+| Voice / typed practice | ~$0.01 / ~$0.005 each | Variable |
+| **30-day pilot AI** | **~$10–15** (50 learners × 5 practices/week) | |
 
-## 2. Real Usage & Evidence
-*Who actually used the product (outside of you), what job did they use it for, and what happened?*
+**Spent so far:** ~$1 AI, $0 hosting, ~$120 plan upgrade, ~15 hours (≈ $2,250 at $150/h).
 
-- **Users & sessions (with PostHog evidence):** 
-- **What worked in their hands:** 
-- **Where they got stuck or what broke:** 
+**Domain expertise:** a second-language expert for advanced business English (e.g. an ESL/TESOL instructor), to **check my method** (real content in, spoken Feynman-style output, spaced review), **level the content or show me a standard way** (e.g. CEFR), and **review my feedback rubric**.
 
----
+**Stakeholders:** podcast hosts, lecturers and speakers who could license their content (section 4).
 
-## 3. Total Cost of Ownership (TCO) & Unit Economics
-*Total what it actually cost to build and run over the 6-week sprint.*
+## 3. Next 60 days
+1. **Pilot:** 20+ outside learners. **Success:** 30% return in week 2 and complete a phrase. **Kill rule:** under 10%, stop and archive.
+2. **Level matching** and **gamification** (rewards, playful review).
 
-| Cost Category | Actual Spend | Notes |
-| :--- | :--- | :--- |
-| **Coding Agent / Build Tokens** | `$` | |
-| **Runtime Inference / API Calls** | `$` | Avg `$___` per user task |
-| **Hosting & Infrastructure** | `$` | |
-| **Builder Hours** | `___ hrs` | |
-| **Total Sprint Cost** | **`$___` + `___ hrs`** | |
-
----
-
-## 4. What Broke (and How You Recovered)
-*Name the most important failure modes—deterministic bugs, model hallucinations, latency, security/ops issues—and what your tests/evals caught (or missed).*
-
----
-
-## 5. Risks & Next 30 Days
-*If we **Invest** or **Maintain**, what are the top operational, security, or cost risks, and what is the concrete 30-day plan? If we **Sunset**, what did we learn and what should be archived?*
+## 4. Question for you: where should content come from?
+Real content is rarely licensed for commercial use; AI dialogues don't sound real. Options: (1) **licensed content**: permission (e.g. Lenny's Podcast) or openly licensed lectures, talks and podcasts; (2) **real phrase, AI-written scene**, linking to the original; (3) **learners' own content**. Which would you bet on, and how do I get the rights to use content commercially?
