@@ -10,7 +10,7 @@
 ## 2. Commands
 - **Install dependencies:** Node 18+ (no packages to install). Then `cp .env.example .env` and add your `OPENROUTER_API_KEY`.
 - **Run locally:** `node server.js` then open http://localhost:3000
-- **Run deterministic tests:** None yet (manual check in the browser)
+- **Run deterministic tests:** `node tests/review-rules-check.js` (free: review and star rules). Everything else is a manual check in the browser.
 - **Rate-limit check (free, never calls the AI):** with the server running, `node tests/rate-limit-check.js` (or pass a URL, e.g. your Render URL). Expect 400s, then 429s from request #21.
 - **Run model evals:** with the server running, `node tests/feedback-check.js` (real, paid AI calls: ask first; `--dry-run` is free, `--runs=3` repeats each case). Broader evals are planned for Build 4.
 
