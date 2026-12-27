@@ -103,6 +103,10 @@
     padding: 12px 14px;
     margin-bottom: 8px;
   }
+  .total-stars { margin: 0 0 12px; font-weight: 700; }
+  .total-stars.hidden { display: none; }
+  .stars { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .star-row { color: #b57d00; font-size: 17px; letter-spacing: 1px; }
   .empty { color: var(--muted); }
   .status { margin-top: 10px; color: var(--muted); }
   .status.error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca; border-radius: 6px; padding: 10px 12px; }
@@ -338,6 +342,7 @@
   <div id="view-book" class="hidden">
   <h1 class="page-title">Phrasebook</h1>
   <section id="phrasebook">
+    <p id="total-stars" class="total-stars hidden"></p>
     <p id="empty-msg" class="empty">Nothing saved yet. Tap the bookmark on a phrase card.</p>
     <ul id="saved-list"></ul>
     <p><button id="reset-known" type="button" class="link hidden">Reset known phrases</button></p>
@@ -360,6 +365,7 @@
 <template id="icon-send"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></template>
 <template id="icon-close"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></template>
 
+<script src="/review-rules.js?v=1"></script>
 <script>
   var canSpeak = "speechSynthesis" in window;
 
@@ -544,6 +550,15 @@
     var deck = phrases.filter(function (p) { return known.indexOf(normPhrase(p.phrase)) === -1; });
     return { deck: deck, hidden: phrases.length - deck.length };
   }
+  // Review data: { items: { "p:phrase": { phrase, meaning, stars, best, due } } }. The rules are in review-rules.js.
+  var REVIEW_KEY = "scenespeak.review";
+  function loadReview() {
+    try {
+      var v = JSON.parse(storageGet(REVIEW_KEY));
+      return v && v.items && typeof v.items === "object" ? v : null;
+    } catch (e) { return null; }
+  }
+  function saveReview(items) { storageSet(REVIEW_KEY, JSON.stringify({ items: items })); }
   // ---- end storage & helpers ----
 
   // Analytics: logs to the console and sends the event to PostHog.
@@ -575,13 +590,56 @@
   var known = loadKnown();
   var book = loadBook();
 
+  var usedNow = {}; // said correctly during this visit (pasted-text progress is not stored)
+  function wasUsed(phrase) {
+    var n = normPhrase(phrase), progress = loadProgress();
+    return !!usedNow[ReviewRules.key(phrase)] || Object.keys(progress).some(function (id) {
+      return Array.isArray(progress[id].done) && progress[id].done.indexOf(n) > -1;
+    });
+  }
+
+  // Give every saved phrase a review entry. It reads the phrasebook and writes only the review key.
+  function syncReview() {
+    var stored = loadReview();
+    var today = ReviewRules.dateString(new Date());
+    var result = ReviewRules.sync(stored ? stored.items : {}, book, wasUsed, today, !stored);
+    if (result.changed || !stored) saveReview(result.items);
+    return result.items;
+  }
+
+  function earnFirstStar(phrase) {
+    var k = ReviewRules.key(phrase);
+    usedNow[k] = true;
+    var items = syncReview();
+    if (!Object.prototype.hasOwnProperty.call(items, k)) return; // not saved yet: sync picks it up if it is
+    items[k] = ReviewRules.practised(items[k], ReviewRules.dateString(new Date()));
+    saveReview(items);
+    renderPhrasebook();
+  }
+
+  function starLine(entry) {
+    var line = el("div", "stars");
+    var row = el("span", "star-row", "\u2605".repeat(entry.stars) + "\u2606".repeat(ReviewRules.MAX_STARS - entry.stars));
+    row.setAttribute("role", "img");
+    row.setAttribute("aria-label", entry.stars + " of " + ReviewRules.MAX_STARS + " stars");
+    line.appendChild(row);
+    line.appendChild(el("span", null, ReviewRules.STAGES[entry.stars]));
+    return line;
+  }
+
   function renderPhrasebook() {
+    var review = syncReview();
+    var total = ReviewRules.totalStars(review);
+    var totalEl = document.getElementById("total-stars");
+    totalEl.textContent = "\u2605 " + total + " total star" + (total === 1 ? "" : "s");
+    totalEl.className = book.length ? "total-stars" : "total-stars hidden";
     savedList.textContent = "";
     emptyMsg.className = book.length ? "empty hidden" : "empty";
     book.forEach(function (item) {
       var li = el("li");
       li.appendChild(el("strong", null, item.phrase));
       li.appendChild(el("div", null, item.meaning));
+      li.appendChild(starLine(review[ReviewRules.key(item.phrase)]));
       savedList.appendChild(li);
     });
     var countEl = document.getElementById("book-count");
@@ -1189,6 +1247,7 @@
     session.done = session.done || {}; // outlives "Try again", which clears the chat
     var firstTime = done.indexOf(phraseKey) === -1 && !session.done[phraseKey];
     session.done[phraseKey] = true;
+    earnFirstStar(item.phrase);
     var count = deck.items.filter(function (x) {
       var key = normPhrase(x.phrase);
       return done.indexOf(key) > -1 || session.done[key];

@@ -557,9 +557,10 @@ function guardApi(req, res, route) {
   return true;
 }
 
-// Home screen icon and app settings. Only these exact paths are served, nothing else from disk.
+// Home screen icon, app settings and the review rules script. Only these exact paths are served, nothing else from disk.
 const APP_FILES = {
   "/manifest.webmanifest": "application/manifest+json",
+  "/review-rules.js": "text/javascript; charset=utf-8",
   "/icons/icon-180.png": "image/png",
   "/icons/icon-192.png": "image/png",
   "/icons/icon-512.png": "image/png",

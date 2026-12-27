@@ -40,6 +40,7 @@ The library cards are not in this repository, because they contain podcast excer
 
 ## Tests and security
 
+- Review rules check (free, no server needed): `node tests/review-rules-check.js`
 - Rate-limit check (free, with the server running): `node tests/rate-limit-check.js`
 - Speak feedback eval (real, paid AI calls): `node tests/feedback-check.js`; add `--dry-run` to list the cases for free
 - Security audit and known limits: [`SECURITY.md`](./SECURITY.md)
