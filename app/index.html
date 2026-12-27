@@ -328,6 +328,10 @@
   @keyframes star-pop { 0% { opacity: 0; transform: translate(-50%, -6px) scale(0.3); } 12% { opacity: 1; transform: translate(-50%, -6px) scale(1.15); } 20%, 80% { opacity: 1; transform: translate(-50%, -6px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -22px) scale(1); } }
   @keyframes star-shake { 30% { transform: scale(1.04); } 60% { transform: scale(0.98); } }
   @media (prefers-reduced-motion: reduce) { .star-bar.won { animation: none; } .star-track i { transition: none; } .star-pop { animation: none; } }
+  .confetti { position: fixed; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+  .confetti i { position: absolute; top: -20px; width: 9px; height: 16px; border-radius: 3px; animation: confetti-fall 2s cubic-bezier(.25,.45,.55,1) both; }
+  .confetti i:nth-child(3n) { width: 11px; height: 11px; border-radius: 50%; }
+  @keyframes confetti-fall { to { transform: translate(var(--drift), 105vh) rotate(var(--spin)); } }
   /* empty phrasebook: the logo keeps the page company */
   #empty-msg { text-align: center; }
   #empty-msg::before { content: ""; display: block; width: 128px; height: 128px; margin: 48px auto 18px; border: 2.5px solid #2b2350; border-radius: 34px; box-shadow: 0 5px 0 #2b2350; background: #fff url(/icons/icon-192.png?v=5) center / contain no-repeat; }
@@ -653,8 +657,10 @@
     usedNow[k] = true;
     var items = syncReview();
     if (!Object.prototype.hasOwnProperty.call(items, k)) return; // not saved yet: sync picks it up if it is
+    var before = items[k].stars, goal = ReviewRules.titles(ReviewRules.totalStars(items)).next;
     items[k] = ReviewRules.practised(items[k], ReviewRules.dateString(new Date()));
     saveReview(items);
+    if (items[k].stars > before) confetti(!!goal && ReviewRules.totalStars(items) >= goal.stars);
     renderPhrasebook();
   }
 
@@ -1512,6 +1518,26 @@
     renderPhrasebook();
   }
 
+  // Full-screen confetti for a new star, with more of it for a new title. It never blocks taps.
+  function confetti(big) {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var colors = ["#ffd84d", "#ff5fa8", "#8b6cff", "#c8f560", "#ff7f6e", "#5ecbff"];
+    var layer = el("div", "confetti");
+    layer.setAttribute("aria-hidden", "true");
+    for (var i = 0, n = big ? 160 : 80; i < n; i++) {
+      var piece = el("i");
+      piece.style.left = Math.random() * 100 + "%";
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDelay = Math.random() * (big ? 1 : 0.4) + "s";
+      piece.style.animationDuration = 1.6 + Math.random() * 1.2 + "s";
+      piece.style.setProperty("--drift", Math.random() * 160 - 80 + "px");
+      piece.style.setProperty("--spin", Math.random() * 1080 - 540 + "deg");
+      layer.appendChild(piece);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { layer.remove(); }, 4000); // after the slowest piece has landed
+  }
+
   // Total stars toward the next title, on top of the review screen.
   function starBar(total) {
     var titles = ReviewRules.titles(total);
@@ -1536,6 +1562,7 @@
     var bar = starBar(totalAfter), fill = bar.querySelector("i"), width = fill.style.width;
     var goal = ReviewRules.titles(totalBefore).next;
     var unlocked = goal && totalAfter >= goal.stars;
+    if (unlocked || after > before) confetti(unlocked);
     fill.style.width = Math.min(100, 100 * totalBefore / (ReviewRules.titles(totalAfter).next || goal || { stars: 1 }).stars) + "%";
     var text = unlocked ? "\ud83c\udfc6 New title: " + goal.name
       : after > before ? "+1 \u2605 " + ReviewRules.STAGES[after] + "!"
