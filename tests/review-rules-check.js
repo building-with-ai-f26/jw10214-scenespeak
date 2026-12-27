@@ -77,4 +77,11 @@ check("the queue holds due saved phrases, most stars first, then longest overdue
   assert.deepStrictEqual(R.queue(items, book, today).map((e) => e.phrase), ["strong", "old", "new"]);
 });
 
+check("titles unlock at 10, 30, 80 and 200 total stars", () => {
+  const names = (total) => { const t = R.titles(total); return [t.held && t.held.name, t.next && t.next.name]; };
+  assert.deepStrictEqual(names(9), [null, "First Words"]);
+  assert.deepStrictEqual(names(10), ["First Words", "Meeting Regular"]);
+  assert.deepStrictEqual(names(200), ["Room Leader", null]);
+});
+
 console.log(count + " checks passed.");

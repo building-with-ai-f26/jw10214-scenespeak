@@ -5,6 +5,17 @@
   var STAGES = ["Saved", "Learned", "Remembered", "Used again", "Solid", "Yours"]; // index = stars
   var WAIT_DAYS = [1, 1, 3, 7, 14]; // days until the next review, by stars. 5 stars is done.
 
+  // Unlocked by total stars. The total uses each phrase's best, so a title never locks again.
+  var TITLES = [
+    { stars: 10, name: "First Words" }, { stars: 30, name: "Meeting Regular" },
+    { stars: 80, name: "Go-to Speaker" }, { stars: 200, name: "Room Leader" },
+  ];
+  // The title held at this total (or null) and the next one to reach (or null).
+  function titles(total) {
+    var held = TITLES.filter(function (t) { return total >= t.stars; });
+    return { held: held[held.length - 1] || null, next: TITLES[held.length] || null };
+  }
+
   // Dates are "YYYY-MM-DD" in the learner's own time zone, so they compare as plain strings.
   function dateString(date) {
     function two(n) { return (n < 10 ? "0" : "") + n; }
@@ -76,6 +87,7 @@
   var rules = {
     MAX_STARS: MAX_STARS, STAGES: STAGES, dateString: dateString, addDays: addDays, key: key,
     sync: sync, practised: practised, review: review, queue: queue, totalStars: totalStars,
+    TITLES: TITLES, titles: titles,
   };
   if (typeof module === "object" && module.exports) module.exports = rules;
   else root.ReviewRules = rules;

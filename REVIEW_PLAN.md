@@ -1,4 +1,4 @@
-# Review Game: Plan (PR 1 and 2 in review, PR 3 not built yet)
+# Review Game: Plan (built, in review as three pull requests)
 
 ## Goal
 Give learners a reason to come back, and check that they can still use a phrase days later.
