@@ -67,4 +67,14 @@ check("a phrase named like an object property is handled", () => {
   assert.strictEqual(out.changed, true);
 });
 
+check("the queue holds due saved phrases, most stars first, then longest overdue", () => {
+  const item = (phrase, stars, due) => [R.key(phrase), { phrase, meaning: "", stars, best: stars, due }];
+  const items = Object.fromEntries([
+    item("later", 4, "2026-03-11"), item("new", 1, today), item("old", 1, "2026-03-01"),
+    item("strong", 3, today), item("done", 5, null), item("removed", 2, today),
+  ]);
+  const book = ["new", "later", "old", "strong", "done", "New"].map((phrase) => ({ phrase, meaning: "" }));
+  assert.deepStrictEqual(R.queue(items, book, today).map((e) => e.phrase), ["strong", "old", "new"]);
+});
+
 console.log(count + " checks passed.");

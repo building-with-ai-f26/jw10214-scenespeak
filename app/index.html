@@ -296,6 +296,12 @@
   .tabs { border-top:2.5px solid #2b2350; }
   .tabs a[aria-current="page"] { background:#c8f560; border-radius:18px; }
   .tabs .plus { background:#8b6cff; }
+  .next-date { margin-left: auto; }
+  .review-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding: 14px 18px; background: #c8f560; border: 2.5px solid #2b2350; border-radius: 22px; box-shadow: 0 5px 0 #2b2350; text-decoration: none; font-weight: 800; }
+  .review-banner.hidden { display: none; }
+  .review-meaning { margin: 2px 0 0; font-size: 16px; }
+  .back-title button[hidden] { display: none; }
+  .review-message { margin: auto 0; padding: 24px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
   /* empty phrasebook: the logo keeps the page company */
   #empty-msg { text-align: center; }
   #empty-msg::before { content: ""; display: block; width: 128px; height: 128px; margin: 48px auto 18px; border: 2.5px solid #2b2350; border-radius: 34px; box-shadow: 0 5px 0 #2b2350; background: #fff url(/icons/icon-192.png?v=5) center / contain no-repeat; }
@@ -313,6 +319,7 @@
         <p class="page-sub">See the scene. Say it right.</p>
       </div>
     </div>
+    <a id="review-banner" class="review-banner hidden" href="#/review"></a>
     <p id="feed-status" class="status" role="status">Loading cards…</p>
     <div id="feed" class="feed"></div>
     <p class="credit">Short excerpts from Lenny's Podcast, for personal learning. Full episodes at <a href="https://www.lennyspodcast.com" target="_blank" rel="noopener">lennyspodcast.com</a>.</p>
@@ -624,6 +631,11 @@
     row.setAttribute("aria-label", entry.stars + " of " + ReviewRules.MAX_STARS + " stars");
     line.appendChild(row);
     line.appendChild(el("span", null, ReviewRules.STAGES[entry.stars]));
+    if (entry.due !== null) {
+      var parts = entry.due.split("-").map(Number);
+      line.appendChild(el("span", "next-date", entry.due <= ReviewRules.dateString(new Date()) ? "Due today"
+        : "Next: " + new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString("en-US", { month: "short", day: "numeric" })));
+    }
     return line;
   }
 
@@ -786,20 +798,22 @@
       chat.spoken = false;
       if (spoken && turnWhenSent === voiceTurn) setTimeout(function () { sayMessage(answer); }, 0);
       track("feedback_checked", { ok: used, attempt: chat.tries, source: deck.source, input: spoken ? "voice" : "text" });
-      if (chat.tries === 1) countRound(item.phrase);
+      if (chat.tries === 1 && !deck.review) countRound(item.phrase);
       if (used) {
         chat.completed = true;
-        completePhrase(deck, session, item, position, chat.tries);
+        if (deck.review) answerReview(deck.review, item, chat, chat.tries === 1 && !chat.revealed ? "clean" : "helped");
+        else completePhrase(deck, session, item, position, chat.tries);
         return loadSummary(deck, item, chat);
       }
       if (chat.tries < MAX_TRIES) {
         chat.coworker.push(turn.reply.slice(0, MAX_REPLY));
         // Hint 1 comes from the card itself; hint 2 is the start of a sentence.
         chat.log.push({ kind: "hint", text: chat.tries === 1
-          ? "Hint: \u201c" + item.phrase + "\u201d means: " + item.meaning
+          ? deck.review ? "Hint: it starts with \u201c" + firstLetters(item.phrase) + "\u201d" : "Hint: \u201c" + item.phrase + "\u201d means: " + item.meaning
           : "Start with: \u201c" + turn.starter + "\u201d" });
         return chat.paint();
       }
+      if (deck.review) answerReview(deck.review, item, chat, "missed");
       var example = exampleFor(item, turn);
       if (example) chat.log.push({ kind: "hint", text: "Example: \u201c" + example + "\u201d" });
       loadSummary(deck, item, chat);
@@ -950,16 +964,29 @@
     var face = el("section", "face back");
     var top = el("div", "back-top");
     var row = el("div", "back-row");
-    row.appendChild(progressLines("speak"));
-    row.appendChild(bookmarkButton("plain", item));
-    row.appendChild(iconButton("plain", "flip", "Flip back to meaning", function () { setSide("learn"); }));
-    top.appendChild(row);
+    var run = deck.review; // set on the review screen, where the phrase stays hidden
+    if (!run) {
+      row.appendChild(progressLines("speak"));
+      row.appendChild(bookmarkButton("plain", item));
+      row.appendChild(iconButton("plain", "flip", "Flip back to meaning", function () { setSide("learn"); }));
+      top.appendChild(row);
+    } else {
+      top.appendChild(el("div", "label", "Which phrase means this?"));
+      top.appendChild(el("p", "review-meaning", item.meaning));
+    }
     var title = el("div", "back-title");
-    title.appendChild(el("h2", null, item.phrase));
+    var heading = el("h2", null, item.phrase);
+    title.appendChild(heading);
+    var show = el("button", "small", "Show phrase");
+    show.type = "button";
+    show.addEventListener("click", function () { chat.revealed = true; chat.paint(); });
+    if (run) title.appendChild(show);
     var turnLabel = el("span", "turn-label");
     title.appendChild(turnLabel);
     top.appendChild(title);
-    var goal = el("div", "goal", "Goal: use the phrase within " + MAX_TRIES + " replies to complete it.");
+    var goal = el("div", "goal", run
+      ? "Goal: say it with the hidden phrase within " + MAX_TRIES + " replies."
+      : "Goal: use the phrase within " + MAX_TRIES + " replies to complete it.");
     top.appendChild(goal);
     face.appendChild(top);
 
@@ -1142,7 +1169,8 @@
     function paint() {
       var before = log.scrollTop;
       log.textContent = "";
-      if (!item.practice) bubble("note", "There is no practice question for this phrase.");
+      if (!item.practice && run) { if (!chat.error) bubble("note", "Your coworker is typing\u2026"); }
+      else if (!item.practice) bubble("note", "There is no practice question for this phrase.");
       else if (chat.openingShown) voiceBubble(openingLine());
       else bubble("note", item.practice.who + " is typing\u2026");
       chat.log.forEach(function (m) {
@@ -1154,10 +1182,17 @@
       if (chat.waiting && chat.waiting !== "transcribe") bubble("note", chat.waiting === "turn" ? item.practice.who + " is typing\u2026" : "Preparing your summary\u2026");
       if (chat.error) bubble("note", chat.error);
       if (chat.stage === "summary" && !chat.waiting) actions([["See summary", function () { loadSummary(deck, item, chat); }]]);
-      var spent = roundsToday(item.phrase) >= MAX_ROUNDS_PER_DAY;
+      if (run && !item.practice && chat.error) actions([["Try again", chat.ask]]);
+      var spent = !run && roundsToday(item.phrase) >= MAX_ROUNDS_PER_DAY;
       var noNewRound = spent && chat.tries === 0; // the last allowed round can still be finished
       if (spent && (chat.stage === "done" || noNewRound)) bubble("note", "You\u2019ve practiced this a lot today. Come back tomorrow.");
-      if (chat.stage === "done") {
+      if (run && chat.result && !chat.waiting) actions([["Next \u203a", nextReview]]);
+      if (run) {
+        var hidden = !chat.revealed && !chat.result;
+        heading.textContent = hidden ? "_ _ _ _ _" : item.phrase;
+        show.hidden = !hidden;
+      }
+      if (!run && chat.stage === "done") {
         actions([["Try again", function () {
           var fresh = newChat();
           Object.keys(fresh).forEach(function (k) { chat[k] = fresh[k]; });
@@ -1412,6 +1447,137 @@
     else if (e.key === "ArrowRight") { e.preventDefault(); goTo(player.session.pos + 1, "key"); }
   });
 
+  // ---- review: everything due today, one phrase at a time ----
+  var PAUSE_AFTER = 5;
+  var reviewRun = null;  // { day, done, gained, paused, key }: this sitting, kept while the page is open
+  var reviewChats = {};  // per phrase, so leaving and coming back does not reset tries or "Show phrase"
+
+  function todayNow() { return ReviewRules.dateString(new Date()); }
+  function dueNow() { return ReviewRules.queue(syncReview(), book, todayNow()); }
+  function firstLetters(phrase) { return phrase.trim().split(/\s+/).map(function (w) { return w.charAt(0) + "\u2026"; }).join(" "); }
+
+  function answerReview(run, item, chat, result) {
+    var items = syncReview(), k = ReviewRules.key(item.phrase);
+    if (chat.result || !Object.prototype.hasOwnProperty.call(items, k)) return;
+    var before = items[k].stars;
+    items[k] = ReviewRules.review(items[k], result, todayNow());
+    saveReview(items);
+    chat.result = result;
+    run.done++;
+    run.gained += items[k].stars - before;
+    track("review_answered", { stars: items[k].stars, result: result });
+    if (items[k].stars === ReviewRules.MAX_STARS && before < ReviewRules.MAX_STARS) track("phrase_mastered", {});
+    renderPhrasebook();
+  }
+
+  function nextReview() {
+    unlockVoice(); // inside the tap, so the next question can be read aloud on iPhones
+    delete reviewChats[reviewRun.key];
+    reviewRun.key = null;
+    renderReview();
+  }
+
+  // A full-screen message between or after reviews.
+  function reviewMessage(title, lines, buttons) {
+    stopVoice();
+    player = null;
+    cardHost.textContent = "";
+    var box = el("div", "review-message");
+    box.appendChild(el("h1", "page-title", title));
+    lines.forEach(function (line) { box.appendChild(el("p", "page-sub", line)); });
+    buttons.forEach(function (b) {
+      var button = el("button", b[1], b[0]);
+      button.type = "button";
+      button.addEventListener("click", b[2]);
+      box.appendChild(button);
+    });
+    cardHost.appendChild(box);
+  }
+
+  function leaveReview() { reviewRun = null; window.location.hash = "#/"; }
+
+  function renderReview() {
+    var left = dueNow(), today = todayNow();
+    if (!reviewRun || reviewRun.day !== today) {
+      reviewRun = { day: today, done: 0, gained: 0, paused: false, key: null };
+      if (left.length) track("review_started", { due: left.length });
+    }
+    var run = reviewRun;
+    var open = run.key && reviewChats[run.key];
+    // The current phrase stays on screen after it is answered, until the learner taps Next.
+    if (open && !open.chat.result && !left.some(function (e) { return ReviewRules.key(e.phrase) === run.key; })) open = null;
+    if (!open) {
+      if (!left.length) {
+        var counted = run.done ? [run.done + " phrase" + (run.done === 1 ? "" : "s") + " reviewed.",
+          (run.gained < 0 ? "" : "+") + run.gained + " star" + (Math.abs(run.gained) === 1 ? "" : "s") + " this time."] : ["Nothing is due today."];
+        return reviewMessage("All done for today", counted, [["Back home", "primary", leaveReview]]);
+      }
+      if (run.done >= PAUSE_AFTER && !run.paused) {
+        run.paused = true;
+        return reviewMessage("Nice work", [run.done + " done, " + left.length + " to go."],
+          [["Keep going", "primary", function () { unlockVoice(); renderReview(); }], ["Stop for today", null, leaveReview]]);
+      }
+      var entry = left[0];
+      run.key = ReviewRules.key(entry.phrase);
+      var saved = reviewChats[run.key];
+      open = saved && !saved.chat.result ? saved
+        : (reviewChats[run.key] = { item: { phrase: entry.phrase, meaning: entry.meaning }, chat: newChat() });
+    }
+    showReview(run, open, left);
+  }
+
+  function showReview(run, state, left) {
+    var item = state.item, chat = state.chat;
+    var number = run.done + (chat.result ? 0 : 1);
+    var total = run.done + left.length;
+    stopVoice();
+    cardHost.textContent = "";
+    player = { deck: { review: run, source: "review", items: [item] }, session: { pos: 0, side: "speak", chats: {} } };
+
+    var bar = el("div", "player-bar");
+    var back = el("a", "back-link");
+    back.href = "#/";
+    back.setAttribute("aria-label", "Back");
+    back.appendChild(icon("back"));
+    bar.appendChild(back);
+    var middle = el("div", "counter");
+    middle.appendChild(el("span", null, number + " of " + total));
+    bar.appendChild(middle);
+    cardHost.appendChild(bar);
+
+    var stage = el("div", "stage");
+    var flipper = el("div", "flipper speak");
+    var face = buildBack(item, chat);
+    flipper.appendChild(face);
+    stage.appendChild(flipper);
+    cardHost.appendChild(stage);
+    state.face = face;
+
+    chat.ask = function () {
+      if (item.practice || state.asking) return;
+      state.asking = true;
+      chat.error = "";
+      chat.paint();
+      postJson("/api/review-question", { phrase: item.phrase, meaning: item.meaning }).then(function (question) {
+        state.asking = false;
+        item.practice = { who: question.who, line: question.line };
+        chat.paint();
+        if (state.face.isConnected) state.face.intro();
+      }).catch(function (err) { state.asking = false; failed(chat, err); });
+    };
+    if (item.practice) face.intro(); else chat.ask();
+  }
+
+  function renderBanner() {
+    var due = dueNow().length;
+    var banner = document.getElementById("review-banner");
+    banner.textContent = "";
+    banner.appendChild(el("span", null, due + " phrase" + (due === 1 ? "" : "s") + " to use today"));
+    banner.appendChild(el("strong", null, "Start \u203a"));
+    banner.className = due ? "review-banner" : "review-banner hidden";
+  }
+  document.getElementById("review-banner").addEventListener("click", function () { unlockVoice(); });
+
   // ---- library: feed and paragraph page ----
   var views = { feed: "view-feed", para: "view-para", cards: "view-cards", text: "view-text", book: "view-book" };
   var currentView = "feed";
@@ -1591,7 +1757,7 @@
   // Which screen to show comes from the address: #/feed, #/p/<id>, #/text, #/book.
   function route() {
     var hash = window.location.hash;
-    var name = hash === "#/text" ? "text" : hash === "#/book" ? "book" : "feed";
+    var name = hash === "#/text" ? "text" : hash === "#/book" ? "book" : hash === "#/review" ? "cards" : "feed";
     var index = -1;
     var match = hash.match(/^#\/(p|cards)\/(.+)$/);
     if (match && match[2] === "text") {
@@ -1619,7 +1785,9 @@
     player = null;
     cardHost.textContent = "";
     if (name === "feed" && library) renderFeed(); // show the latest progress
-    if (name === "cards") {
+    if (name === "feed") renderBanner();
+    if (hash === "#/review") renderReview();
+    else if (name === "cards") {
       var card = library && library[index];
       openPlayer(card
         ? { key: "lib:" + card.id, id: card.id, source: "library", items: card.phrases, position: index + 1, quoteLabel: "From the podcast", backHref: "#/p/" + encodeURIComponent(card.id) }

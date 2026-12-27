@@ -57,13 +57,25 @@
     return move(entry, stars, addDays(today, wait));
   }
 
+  // Saved phrases due today or earlier: most stars first, then the longest overdue.
+  function queue(items, book, today) {
+    var seen = {};
+    return book.map(function (saved) { return key(saved.phrase); }).filter(function (k) {
+      if (seen[k] || !Object.prototype.hasOwnProperty.call(items, k)) return false;
+      seen[k] = true;
+      return items[k].due !== null && items[k].due <= today;
+    }).map(function (k) { return items[k]; }).sort(function (a, b) {
+      return b.stars - a.stars || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+    });
+  }
+
   function totalStars(items) {
     return Object.keys(items).reduce(function (sum, k) { return sum + items[k].best; }, 0);
   }
 
   var rules = {
     MAX_STARS: MAX_STARS, STAGES: STAGES, dateString: dateString, addDays: addDays, key: key,
-    sync: sync, practised: practised, review: review, totalStars: totalStars,
+    sync: sync, practised: practised, review: review, queue: queue, totalStars: totalStars,
   };
   if (typeof module === "object" && module.exports) module.exports = rules;
   else root.ReviewRules = rules;
