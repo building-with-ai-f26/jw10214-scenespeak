@@ -318,6 +318,16 @@
   @keyframes bounce { 50% { transform: translateY(-8px); } }
   @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .review-result * { animation: none !important; } }
+  .star-bar { position: relative; margin: 6px 12px 0; padding: 8px 14px 10px; background: #fff; border: 2.5px solid #2b2350; border-radius: 18px; }
+  .star-bar-words { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .star-track { height: 14px; margin-top: 6px; border: 2px solid #2b2350; border-radius: 999px; overflow: hidden; background: #efe6ff; }
+  .star-track i { display: block; height: 100%; background: #ffd84d; transition: width 0.9s cubic-bezier(.3,1.4,.5,1) 0.2s; }
+  .star-pop { position: absolute; z-index: 5; left: 50%; top: 100%; transform: translate(-50%, -6px); white-space: nowrap; padding: 6px 16px; background: #fff; border: 2.5px solid #2b2350; border-radius: 999px; box-shadow: 0 4px 0 #2b2350; font-weight: 800; animation: star-pop 2.8s ease forwards; pointer-events: none; }
+  .star-pop.won { background: #ffd84d; font-size: 19px; }
+  .star-bar.won { animation: star-shake 0.6s ease; }
+  @keyframes star-pop { 0% { opacity: 0; transform: translate(-50%, -6px) scale(0.3); } 12% { opacity: 1; transform: translate(-50%, -6px) scale(1.15); } 20%, 80% { opacity: 1; transform: translate(-50%, -6px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -22px) scale(1); } }
+  @keyframes star-shake { 30% { transform: scale(1.04); } 60% { transform: scale(0.98); } }
+  @media (prefers-reduced-motion: reduce) { .star-bar.won { animation: none; } .star-track i { transition: none; } .star-pop { animation: none; } }
   /* empty phrasebook: the logo keeps the page company */
   #empty-msg { text-align: center; }
   #empty-msg::before { content: ""; display: block; width: 128px; height: 128px; margin: 48px auto 18px; border: 2.5px solid #2b2350; border-radius: 34px; box-shadow: 0 5px 0 #2b2350; background: #fff url(/icons/icon-192.png?v=5) center / contain no-repeat; }
@@ -335,7 +345,7 @@
         <p class="page-sub">See the scene. Say it right.</p>
       </div>
     </div>
-    <a id="review-banner" class="review-banner hidden" href="#/review"></a>
+    <a class="review-banner hidden" href="#/review"></a>
     <p id="feed-status" class="status" role="status">Loading cards…</p>
     <div id="feed" class="feed"></div>
     <p class="credit">Short excerpts from Lenny's Podcast, for personal learning. Full episodes at <a href="https://www.lennyspodcast.com" target="_blank" rel="noopener">lennyspodcast.com</a>.</p>
@@ -364,6 +374,7 @@
 
   <div id="view-book" class="hidden">
   <h1 class="page-title">Phrasebook</h1>
+  <a class="review-banner hidden" href="#/review"></a>
   <section id="phrasebook">
     <p id="total-stars" class="total-stars hidden"></p>
     <p id="empty-msg" class="empty">Nothing saved yet. Tap the bookmark on a phrase card.</p>
@@ -1489,15 +1500,53 @@
   function answerReview(run, item, chat, result) {
     var items = syncReview(), k = ReviewRules.key(item.phrase);
     if (chat.result || !Object.prototype.hasOwnProperty.call(items, k)) return;
-    var before = items[k].stars;
+    var before = items[k].stars, totalBefore = ReviewRules.totalStars(items);
     items[k] = ReviewRules.review(items[k], result, todayNow());
     saveReview(items);
     chat.result = result;
     run.done++;
     run.results.push({ phrase: item.phrase, before: before, after: items[k].stars });
+    cheer(totalBefore, ReviewRules.totalStars(items), before, items[k].stars);
     track("review_answered", { stars: items[k].stars, result: result });
     if (items[k].stars === ReviewRules.MAX_STARS && before < ReviewRules.MAX_STARS) track("phrase_mastered", {});
     renderPhrasebook();
+  }
+
+  // Total stars toward the next title, on top of the review screen.
+  function starBar(total) {
+    var titles = ReviewRules.titles(total);
+    var goal = titles.next || titles.held;
+    var box = el("div", "star-bar");
+    var words = el("div", "star-bar-words");
+    words.appendChild(el("span", null, titles.next ? "Next title: " + goal.name : goal.name));
+    words.appendChild(el("strong", null, "\u2605 " + total + (titles.next ? " / " + goal.stars : "")));
+    var rail = el("div", "star-track");
+    var fill = el("i");
+    fill.style.width = Math.min(100, 100 * total / goal.stars) + "%";
+    rail.appendChild(fill);
+    box.appendChild(words);
+    box.appendChild(rail);
+    return box;
+  }
+
+  // The moment a review is answered: the bar grows and says what happened.
+  function cheer(totalBefore, totalAfter, before, after) {
+    var old = cardHost.querySelector(".star-bar");
+    if (!old) return;
+    var bar = starBar(totalAfter), fill = bar.querySelector("i"), width = fill.style.width;
+    var goal = ReviewRules.titles(totalBefore).next;
+    var unlocked = goal && totalAfter >= goal.stars;
+    fill.style.width = Math.min(100, 100 * totalBefore / (ReviewRules.titles(totalAfter).next || goal || { stars: 1 }).stars) + "%";
+    var text = unlocked ? "\ud83c\udfc6 New title: " + goal.name
+      : after > before ? "+1 \u2605 " + ReviewRules.STAGES[after] + "!"
+      : after < before ? "\u22121 \u2605 Try again tomorrow" : "Same stars. Try again tomorrow";
+    var pop = el("div", after > before ? "star-pop won" : "star-pop", text);
+    pop.setAttribute("role", "status");
+    bar.appendChild(pop);
+    if (after > before) bar.classList.add("won");
+    old.replaceWith(bar);
+    void fill.offsetWidth; // draw the old width first, so the change is animated
+    fill.style.width = width;
   }
 
   function nextReview() {
@@ -1636,6 +1685,7 @@
     middle.appendChild(el("span", null, number + " of " + total));
     bar.appendChild(middle);
     cardHost.appendChild(bar);
+    cardHost.appendChild(starBar(ReviewRules.totalStars(syncReview())));
 
     var stage = el("div", "stage");
     var flipper = el("div", "flipper speak");
@@ -1660,15 +1710,18 @@
     if (item.practice) face.intro(); else chat.ask();
   }
 
-  function renderBanner() {
+  function renderBanner() { // the same entry on the feed and the Phrasebook
     var due = dueNow().length;
-    var banner = document.getElementById("review-banner");
-    banner.textContent = "";
-    banner.appendChild(el("span", null, due + " phrase" + (due === 1 ? "" : "s") + " to use today"));
-    banner.appendChild(el("strong", null, "Start \u203a"));
-    banner.className = due ? "review-banner" : "review-banner hidden";
+    Array.prototype.forEach.call(document.querySelectorAll(".review-banner"), function (banner) {
+      banner.textContent = "";
+      banner.appendChild(el("span", null, plural(due, "phrase") + " to use today"));
+      banner.appendChild(el("strong", null, "Start \u203a"));
+      banner.className = due ? "review-banner" : "review-banner hidden";
+    });
   }
-  document.getElementById("review-banner").addEventListener("click", function () { unlockVoice(); });
+  Array.prototype.forEach.call(document.querySelectorAll(".review-banner"), function (banner) {
+    banner.addEventListener("click", function () { unlockVoice(); });
+  });
 
   // ---- library: feed and paragraph page ----
   var views = { feed: "view-feed", para: "view-para", cards: "view-cards", text: "view-text", book: "view-book" };
@@ -1877,7 +1930,7 @@
     player = null;
     cardHost.textContent = "";
     if (name === "feed" && library) renderFeed(); // show the latest progress
-    if (name === "feed") renderBanner();
+    if (name === "feed" || name === "book") renderBanner();
     if (hash === "#/review") renderReview();
     else if (name === "cards") {
       var card = library && library[index];
