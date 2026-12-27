@@ -302,6 +302,36 @@
   .review-meaning { margin: 2px 0 0; font-size: 16px; }
   .back-title button[hidden] { display: none; }
   .review-message { margin: auto 0; padding: 24px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+  .review-result { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 24px 16px; text-align: center; background: linear-gradient(165deg, #8b6cff, #c77dff 45%, #ff8fc7); }
+  .review-result > * { flex: none; }
+  .review-result .buddy { align-self: center; width: 96px; height: 96px; border-radius: 26px; border: 2.5px solid #2b2350; background: #fff; animation: bounce 1.6s ease-in-out infinite; }
+  .review-result h1 { margin: 0; font-size: 34px; color: #fff; text-shadow: 0 3px 0 #2b2350; }
+  .result-sub { margin: 0; font-weight: 700; }
+  .result-card { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: #fff; border: 2.5px solid #2b2350; border-radius: 22px; box-shadow: 0 5px 0 #2b2350; text-align: left; animation: rise 0.35s ease-out backwards; }
+  .result-card strong { display: block; }
+  .result-card em { font-style: normal; font-weight: 800; text-align: right; }
+  .result-card small { display: block; font-weight: 400; color: var(--muted); }
+  .result-card.unlocked { justify-content: center; background: #ffd84d; font-weight: 800; }
+  .result-card.quest { flex-wrap: wrap; }
+  .quest progress { width: 100%; height: 14px; accent-color: #8b6cff; }
+  .review-result button { margin-top: 4px; background: #ffd84d; color: var(--text); }
+  @keyframes bounce { 50% { transform: translateY(-8px); } }
+  @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .review-result * { animation: none !important; } }
+  .star-bar { position: relative; margin: 6px 12px 0; padding: 8px 14px 10px; background: #fff; border: 2.5px solid #2b2350; border-radius: 18px; }
+  .star-bar-words { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .star-track { height: 14px; margin-top: 6px; border: 2px solid #2b2350; border-radius: 999px; overflow: hidden; background: #efe6ff; }
+  .star-track i { display: block; height: 100%; background: #ffd84d; transition: width 0.9s cubic-bezier(.3,1.4,.5,1) 0.2s; }
+  .star-pop { position: absolute; z-index: 5; left: 50%; top: 100%; transform: translate(-50%, -6px); white-space: nowrap; padding: 6px 16px; background: #fff; border: 2.5px solid #2b2350; border-radius: 999px; box-shadow: 0 4px 0 #2b2350; font-weight: 800; animation: star-pop 2.8s ease forwards; pointer-events: none; }
+  .star-pop.won { background: #ffd84d; font-size: 19px; }
+  .star-bar.won { animation: star-shake 0.6s ease; }
+  @keyframes star-pop { 0% { opacity: 0; transform: translate(-50%, -6px) scale(0.3); } 12% { opacity: 1; transform: translate(-50%, -6px) scale(1.15); } 20%, 80% { opacity: 1; transform: translate(-50%, -6px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -22px) scale(1); } }
+  @keyframes star-shake { 30% { transform: scale(1.04); } 60% { transform: scale(0.98); } }
+  @media (prefers-reduced-motion: reduce) { .star-bar.won { animation: none; } .star-track i { transition: none; } .star-pop { animation: none; } }
+  .confetti { position: fixed; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+  .confetti i { position: absolute; top: -20px; width: 9px; height: 16px; border-radius: 3px; animation: confetti-fall 2s cubic-bezier(.25,.45,.55,1) both; }
+  .confetti i:nth-child(3n) { width: 11px; height: 11px; border-radius: 50%; }
+  @keyframes confetti-fall { to { transform: translate(var(--drift), 105vh) rotate(var(--spin)); } }
   /* empty phrasebook: the logo keeps the page company */
   #empty-msg { text-align: center; }
   #empty-msg::before { content: ""; display: block; width: 128px; height: 128px; margin: 48px auto 18px; border: 2.5px solid #2b2350; border-radius: 34px; box-shadow: 0 5px 0 #2b2350; background: #fff url(/icons/icon-192.png?v=5) center / contain no-repeat; }
@@ -319,7 +349,7 @@
         <p class="page-sub">See the scene. Say it right.</p>
       </div>
     </div>
-    <a id="review-banner" class="review-banner hidden" href="#/review"></a>
+    <a class="review-banner hidden" href="#/review"></a>
     <p id="feed-status" class="status" role="status">Loading cards…</p>
     <div id="feed" class="feed"></div>
     <p class="credit">Short excerpts from Lenny's Podcast, for personal learning. Full episodes at <a href="https://www.lennyspodcast.com" target="_blank" rel="noopener">lennyspodcast.com</a>.</p>
@@ -348,6 +378,7 @@
 
   <div id="view-book" class="hidden">
   <h1 class="page-title">Phrasebook</h1>
+  <a class="review-banner hidden" href="#/review"></a>
   <section id="phrasebook">
     <p id="total-stars" class="total-stars hidden"></p>
     <p id="empty-msg" class="empty">Nothing saved yet. Tap the bookmark on a phrase card.</p>
@@ -372,7 +403,7 @@
 <template id="icon-send"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></template>
 <template id="icon-close"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></template>
 
-<script src="/review-rules.js?v=1"></script>
+<script src="/review-rules.js?v=2"></script>
 <script>
   var canSpeak = "speechSynthesis" in window;
 
@@ -565,7 +596,14 @@
       return v && v.items && typeof v.items === "object" ? v : null;
     } catch (e) { return null; }
   }
-  function saveReview(items) { storageSet(REVIEW_KEY, JSON.stringify({ items: items })); }
+  function saveReview(items) {
+    var old = loadReview();
+    var before = old ? ReviewRules.totalStars(old.items) : 0, after = ReviewRules.totalStars(items);
+    storageSet(REVIEW_KEY, JSON.stringify({ items: items }));
+    ReviewRules.TITLES.forEach(function (t) {
+      if (before < t.stars && after >= t.stars) track("title_unlocked", { stars: t.stars });
+    });
+  }
   // ---- end storage & helpers ----
 
   // Analytics: logs to the console and sends the event to PostHog.
@@ -619,22 +657,30 @@
     usedNow[k] = true;
     var items = syncReview();
     if (!Object.prototype.hasOwnProperty.call(items, k)) return; // not saved yet: sync picks it up if it is
+    var before = items[k].stars, goal = ReviewRules.titles(ReviewRules.totalStars(items)).next;
     items[k] = ReviewRules.practised(items[k], ReviewRules.dateString(new Date()));
     saveReview(items);
+    if (items[k].stars > before) confetti(!!goal && ReviewRules.totalStars(items) >= goal.stars);
     renderPhrasebook();
+  }
+
+  function starRow(stars) {
+    var row = el("span", "star-row", "\u2605".repeat(stars) + "\u2606".repeat(ReviewRules.MAX_STARS - stars));
+    row.setAttribute("role", "img");
+    row.setAttribute("aria-label", stars + " of " + ReviewRules.MAX_STARS + " stars");
+    return row;
+  }
+  function shortDate(day) {
+    var p = day.split("-").map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   }
 
   function starLine(entry) {
     var line = el("div", "stars");
-    var row = el("span", "star-row", "\u2605".repeat(entry.stars) + "\u2606".repeat(ReviewRules.MAX_STARS - entry.stars));
-    row.setAttribute("role", "img");
-    row.setAttribute("aria-label", entry.stars + " of " + ReviewRules.MAX_STARS + " stars");
-    line.appendChild(row);
+    line.appendChild(starRow(entry.stars));
     line.appendChild(el("span", null, ReviewRules.STAGES[entry.stars]));
     if (entry.due !== null) {
-      var parts = entry.due.split("-").map(Number);
-      line.appendChild(el("span", "next-date", entry.due <= ReviewRules.dateString(new Date()) ? "Due today"
-        : "Next: " + new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString("en-US", { month: "short", day: "numeric" })));
+      line.appendChild(el("span", "next-date", entry.due <= ReviewRules.dateString(new Date()) ? "Due today" : "Next: " + shortDate(entry.due)));
     }
     return line;
   }
@@ -643,7 +689,8 @@
     var review = syncReview();
     var total = ReviewRules.totalStars(review);
     var totalEl = document.getElementById("total-stars");
-    totalEl.textContent = "\u2605 " + total + " total star" + (total === 1 ? "" : "s");
+    var title = ReviewRules.titles(total).held;
+    totalEl.textContent = "\u2605 " + total + " total star" + (total === 1 ? "" : "s") + (title ? " \u00b7 " + title.name : "");
     totalEl.className = book.length ? "total-stars" : "total-stars hidden";
     savedList.textContent = "";
     emptyMsg.className = book.length ? "empty hidden" : "empty";
@@ -1449,7 +1496,7 @@
 
   // ---- review: everything due today, one phrase at a time ----
   var PAUSE_AFTER = 5;
-  var reviewRun = null;  // { day, done, gained, paused, key }: this sitting, kept while the page is open
+  var reviewRun = null;  // { day, done, results, startTotal, paused, ended, key }: this sitting, kept while the page is open
   var reviewChats = {};  // per phrase, so leaving and coming back does not reset tries or "Show phrase"
 
   function todayNow() { return ReviewRules.dateString(new Date()); }
@@ -1459,15 +1506,74 @@
   function answerReview(run, item, chat, result) {
     var items = syncReview(), k = ReviewRules.key(item.phrase);
     if (chat.result || !Object.prototype.hasOwnProperty.call(items, k)) return;
-    var before = items[k].stars;
+    var before = items[k].stars, totalBefore = ReviewRules.totalStars(items);
     items[k] = ReviewRules.review(items[k], result, todayNow());
     saveReview(items);
     chat.result = result;
     run.done++;
-    run.gained += items[k].stars - before;
+    run.results.push({ phrase: item.phrase, before: before, after: items[k].stars });
+    cheer(totalBefore, ReviewRules.totalStars(items), before, items[k].stars);
     track("review_answered", { stars: items[k].stars, result: result });
     if (items[k].stars === ReviewRules.MAX_STARS && before < ReviewRules.MAX_STARS) track("phrase_mastered", {});
     renderPhrasebook();
+  }
+
+  // Full-screen confetti for a new star, with more of it for a new title. It never blocks taps.
+  function confetti(big) {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var colors = ["#ffd84d", "#ff5fa8", "#8b6cff", "#c8f560", "#ff7f6e", "#5ecbff"];
+    var layer = el("div", "confetti");
+    layer.setAttribute("aria-hidden", "true");
+    for (var i = 0, n = big ? 160 : 80; i < n; i++) {
+      var piece = el("i");
+      piece.style.left = Math.random() * 100 + "%";
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDelay = Math.random() * (big ? 1 : 0.4) + "s";
+      piece.style.animationDuration = 1.6 + Math.random() * 1.2 + "s";
+      piece.style.setProperty("--drift", Math.random() * 160 - 80 + "px");
+      piece.style.setProperty("--spin", Math.random() * 1080 - 540 + "deg");
+      layer.appendChild(piece);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { layer.remove(); }, 4000); // after the slowest piece has landed
+  }
+
+  // Total stars toward the next title, on top of the review screen.
+  function starBar(total) {
+    var titles = ReviewRules.titles(total);
+    var goal = titles.next || titles.held;
+    var box = el("div", "star-bar");
+    var words = el("div", "star-bar-words");
+    words.appendChild(el("span", null, titles.next ? "Next title: " + goal.name : goal.name));
+    words.appendChild(el("strong", null, "\u2605 " + total + (titles.next ? " / " + goal.stars : "")));
+    var rail = el("div", "star-track");
+    var fill = el("i");
+    fill.style.width = Math.min(100, 100 * total / goal.stars) + "%";
+    rail.appendChild(fill);
+    box.appendChild(words);
+    box.appendChild(rail);
+    return box;
+  }
+
+  // The moment a review is answered: the bar grows and says what happened.
+  function cheer(totalBefore, totalAfter, before, after) {
+    var old = cardHost.querySelector(".star-bar");
+    if (!old) return;
+    var bar = starBar(totalAfter), fill = bar.querySelector("i"), width = fill.style.width;
+    var goal = ReviewRules.titles(totalBefore).next;
+    var unlocked = goal && totalAfter >= goal.stars;
+    if (unlocked || after > before) confetti(unlocked);
+    fill.style.width = Math.min(100, 100 * totalBefore / (ReviewRules.titles(totalAfter).next || goal || { stars: 1 }).stars) + "%";
+    var text = unlocked ? "\ud83c\udfc6 New title: " + goal.name
+      : after > before ? "+1 \u2605 " + ReviewRules.STAGES[after] + "!"
+      : after < before ? "\u22121 \u2605 Try again tomorrow" : "Same stars. Try again tomorrow";
+    var pop = el("div", after > before ? "star-pop won" : "star-pop", text);
+    pop.setAttribute("role", "status");
+    bar.appendChild(pop);
+    if (after > before) bar.classList.add("won");
+    old.replaceWith(bar);
+    void fill.offsetWidth; // draw the old width first, so the change is animated
+    fill.style.width = width;
   }
 
   function nextReview() {
@@ -1496,10 +1602,73 @@
 
   function leaveReview() { reviewRun = null; window.location.hash = "#/"; }
 
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+
+  // What is coming: still due today, or the next date and how many phrases it brings.
+  function nextUp(left) {
+    if (left.length) return plural(left.length, "phrase") + " still due today. No rush, they\u2019ll wait.";
+    var items = syncReview();
+    var dates = book.map(function (saved) { return items[ReviewRules.key(saved.phrase)].due; })
+      .filter(function (due) { return due !== null; }).sort();
+    if (!dates.length) return "Nothing more is scheduled.";
+    return "Next review: " + shortDate(dates[0]) + " \u00b7 " + plural(dates.filter(function (d) { return d === dates[0]; }).length, "phrase");
+  }
+
+  // The result screen, after the last due phrase or "Stop for today".
+  function renderResult(run, left) {
+    run.ended = true;
+    stopVoice();
+    player = null;
+    cardHost.textContent = "";
+    var total = ReviewRules.totalStars(syncReview());
+    var gained = run.results.reduce(function (sum, r) { return sum + Math.max(0, r.after - r.before); }, 0); // losses show on their cards
+    var box = el("div", "review-result");
+    var buddy = el("img", "buddy");
+    buddy.src = "/icons/icon-192.png?v=5";
+    buddy.alt = "";
+    box.appendChild(buddy);
+    box.appendChild(el("h1", null, gained ? "+" + plural(gained, "star") : "Good practice"));
+    box.appendChild(el("p", "result-sub", plural(run.done, "phrase") + " reviewed. Fill all 5 stars to make a phrase Yours."));
+    ReviewRules.TITLES.forEach(function (t) {
+      if (run.startTotal < t.stars && total >= t.stars) box.appendChild(el("div", "result-card unlocked", "\ud83c\udfc6 New title: " + t.name));
+    });
+    run.results.forEach(function (r) {
+      var card = el("div", "result-card");
+      var words = el("div");
+      words.appendChild(el("strong", null, r.phrase));
+      words.appendChild(starRow(r.after));
+      card.appendChild(words);
+      var change = r.after - r.before;
+      var badge = el("em", null, change > 0 ? "+1 star" : change < 0 ? "\u22121 star" : "Hold");
+      badge.appendChild(el("small", null, change > 0 ? ReviewRules.STAGES[r.after] : "try tomorrow"));
+      card.appendChild(badge);
+      box.appendChild(card);
+    });
+    var titles = ReviewRules.titles(total);
+    var quest = el("div", "result-card quest");
+    quest.appendChild(el("strong", null, titles.next ? "Next title: " + titles.next.name : "Every title unlocked: " + titles.held.name));
+    quest.appendChild(el("span", null, "\u2605 " + total + (titles.next ? " / " + titles.next.stars : "")));
+    if (titles.next) {
+      var meter = el("progress");
+      meter.max = titles.next.stars;
+      meter.value = total;
+      meter.setAttribute("aria-label", "Stars toward the next title");
+      quest.appendChild(meter);
+      quest.appendChild(el("small", null, plural(titles.next.stars - total, "more star") + (titles.held ? ". You are: " + titles.held.name : ".")));
+    }
+    box.appendChild(quest);
+    box.appendChild(el("p", "result-sub", nextUp(left)));
+    var home = el("button", "primary", "Back home");
+    home.type = "button";
+    home.addEventListener("click", leaveReview);
+    box.appendChild(home);
+    cardHost.appendChild(box);
+  }
+
   function renderReview() {
     var left = dueNow(), today = todayNow();
-    if (!reviewRun || reviewRun.day !== today) {
-      reviewRun = { day: today, done: 0, gained: 0, paused: false, key: null };
+    if (!reviewRun || reviewRun.day !== today || (reviewRun.ended && left.length)) {
+      reviewRun = { day: today, done: 0, results: [], startTotal: ReviewRules.totalStars(syncReview()), paused: false, ended: false, key: null };
       if (left.length) track("review_started", { due: left.length });
     }
     var run = reviewRun;
@@ -1508,14 +1677,13 @@
     if (open && !open.chat.result && !left.some(function (e) { return ReviewRules.key(e.phrase) === run.key; })) open = null;
     if (!open) {
       if (!left.length) {
-        var counted = run.done ? [run.done + " phrase" + (run.done === 1 ? "" : "s") + " reviewed.",
-          (run.gained < 0 ? "" : "+") + run.gained + " star" + (Math.abs(run.gained) === 1 ? "" : "s") + " this time."] : ["Nothing is due today."];
-        return reviewMessage("All done for today", counted, [["Back home", "primary", leaveReview]]);
+        if (run.done) return renderResult(run, left);
+        return reviewMessage("All done for today", ["Nothing is due today."], [["Back home", "primary", leaveReview]]);
       }
       if (run.done >= PAUSE_AFTER && !run.paused) {
         run.paused = true;
         return reviewMessage("Nice work", [run.done + " done, " + left.length + " to go."],
-          [["Keep going", "primary", function () { unlockVoice(); renderReview(); }], ["Stop for today", null, leaveReview]]);
+          [["Keep going", "primary", function () { unlockVoice(); renderReview(); }], ["Stop for today", null, function () { renderResult(run, left); }]]);
       }
       var entry = left[0];
       run.key = ReviewRules.key(entry.phrase);
@@ -1544,6 +1712,7 @@
     middle.appendChild(el("span", null, number + " of " + total));
     bar.appendChild(middle);
     cardHost.appendChild(bar);
+    cardHost.appendChild(starBar(ReviewRules.totalStars(syncReview())));
 
     var stage = el("div", "stage");
     var flipper = el("div", "flipper speak");
@@ -1568,15 +1737,18 @@
     if (item.practice) face.intro(); else chat.ask();
   }
 
-  function renderBanner() {
+  function renderBanner() { // the same entry on the feed and the Phrasebook
     var due = dueNow().length;
-    var banner = document.getElementById("review-banner");
-    banner.textContent = "";
-    banner.appendChild(el("span", null, due + " phrase" + (due === 1 ? "" : "s") + " to use today"));
-    banner.appendChild(el("strong", null, "Start \u203a"));
-    banner.className = due ? "review-banner" : "review-banner hidden";
+    Array.prototype.forEach.call(document.querySelectorAll(".review-banner"), function (banner) {
+      banner.textContent = "";
+      banner.appendChild(el("span", null, plural(due, "phrase") + " to use today"));
+      banner.appendChild(el("strong", null, "Start \u203a"));
+      banner.className = due ? "review-banner" : "review-banner hidden";
+    });
   }
-  document.getElementById("review-banner").addEventListener("click", function () { unlockVoice(); });
+  Array.prototype.forEach.call(document.querySelectorAll(".review-banner"), function (banner) {
+    banner.addEventListener("click", function () { unlockVoice(); });
+  });
 
   // ---- library: feed and paragraph page ----
   var views = { feed: "view-feed", para: "view-para", cards: "view-cards", text: "view-text", book: "view-book" };
@@ -1785,7 +1957,7 @@
     player = null;
     cardHost.textContent = "";
     if (name === "feed" && library) renderFeed(); // show the latest progress
-    if (name === "feed") renderBanner();
+    if (name === "feed" || name === "book") renderBanner();
     if (hash === "#/review") renderReview();
     else if (name === "cards") {
       var card = library && library[index];
